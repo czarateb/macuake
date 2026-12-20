@@ -60,6 +60,8 @@ final class TabManager: ObservableObject {
     }
     @Published var hoveredTabIndex: Int? = nil
     @Published var editingTabID: String? = nil
+    /// Favorites popover in the tab bar (toggled by ⌘⇧O).
+    @Published var showFavorites = false
 
     /// Stack of directories from recently closed tabs (for ⌘⇧T reopen)
     private var closedTabDirectories: [String] = []

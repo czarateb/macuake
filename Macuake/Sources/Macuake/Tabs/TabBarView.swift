@@ -92,6 +92,16 @@ struct TabBarView: View {
                     }
                 }
 
+                Button(action: { tabManager.showFavorites.toggle() }) {
+                    ToolbarIcon(systemName: "star", isOn: tabManager.showFavorites)
+                }
+                .buttonStyle(.plain)
+                .help("Favorite folders (⌘⇧O)")
+                .popover(isPresented: $tabManager.showFavorites, arrowEdge: .top) {
+                    FavoritesPopover(tabManager: tabManager, onDismiss: { tabManager.showFavorites = false })
+                        .environment(\.colorScheme, themeStore.current.isLight ? .light : .dark)
+                }
+
                 Button(action: { windowController.isPinned.toggle() }) {
                     ToolbarIcon(
                         systemName: windowController.isPinned ? "pin.fill" : "pin",

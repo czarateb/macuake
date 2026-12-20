@@ -247,6 +247,7 @@ final class WindowController: ObservableObject {
     private static let kVK_D: UInt16 = 2
     private static let kVK_F: UInt16 = 3
     private static let kVK_G: UInt16 = 5
+    private static let kVK_O: UInt16 = 31
     private static let kVK_1: UInt16 = 18
     private static let kVK_2: UInt16 = 19
     private static let kVK_3: UInt16 = 20
@@ -353,6 +354,10 @@ final class WindowController: ObservableObject {
             case Self.kVK_G where shift:
                 // ⌘⇧G → find previous
                 self.tabManager.activeTab?.instance?.backend.findPrevious()
+                return nil
+            case Self.kVK_O where shift:
+                // ⌘⇧O → favorite folders
+                self.tabManager.showFavorites.toggle()
                 return nil
             default:
                 break
