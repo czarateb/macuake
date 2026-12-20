@@ -114,6 +114,17 @@ struct TabBarView: View {
                 .help(windowController.isPinned ? "Unpin (auto-hide on focus loss)" : "Pin (stay visible)")
                 .animation(.easeInOut(duration: 0.15), value: windowController.isPinned)
 
+                Button(action: { windowController.toggleMaximize() }) {
+                    ToolbarIcon(
+                        systemName: windowController.isMaximized
+                            ? "arrow.down.right.and.arrow.up.left"
+                            : "arrow.up.left.and.arrow.down.right",
+                        isOn: windowController.isMaximized
+                    )
+                }
+                .buttonStyle(.plain)
+                .help(windowController.isMaximized ? "Restore size (⌘↩)" : "Fill the screen (⌘↩)")
+
                 Button(action: { windowController.openSettings() }) {
                     ToolbarIcon(systemName: "gearshape")
                 }

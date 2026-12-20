@@ -18,6 +18,10 @@ final class WindowController: ObservableObject {
     @Published var widthPercent: Int = 75
     @Published var heightPercent: Int = 50
     @Published var panelWidth: CGFloat = 0
+    /// Size (width %, height %) to go back to when un-maximizing; nil when not maximized.
+    @Published private(set) var sizeBeforeMaximize: (width: Int, height: Int)?
+
+    var isMaximized: Bool { sizeBeforeMaximize != nil }
 
     private var previousApp: NSRunningApplication?
     private var resignObserver: Any?
@@ -248,6 +252,7 @@ final class WindowController: ObservableObject {
     private static let kVK_F: UInt16 = 3
     private static let kVK_G: UInt16 = 5
     private static let kVK_O: UInt16 = 31
+    private static let kVK_Return: UInt16 = 36
     private static let kVK_1: UInt16 = 18
     private static let kVK_2: UInt16 = 19
     private static let kVK_3: UInt16 = 20
@@ -354,6 +359,10 @@ final class WindowController: ObservableObject {
             case Self.kVK_G where shift:
                 // ⌘⇧G → find previous
                 self.tabManager.activeTab?.instance?.backend.findPrevious()
+                return nil
+            case Self.kVK_Return where !shift:
+                // ⌘↩ → toggle full screen size
+                self.toggleMaximize()
                 return nil
             case Self.kVK_O where shift:
                 // ⌘⇧O → favorite folders
@@ -512,7 +521,31 @@ final class WindowController: ObservableObject {
 
     // MARK: - Resize (percent-based, no animation to avoid jitter)
 
+    /// Toggle between the saved size and the whole screen. Temporary: the saved
+    /// size isn't touched, and resizing by hand ends the maximized state.
+    func toggleMaximize() {
+        let animate = !UserDefaults.standard.bool(forKey: "disableAnimation")
+        let change = { [self] in
+            if let previous = sizeBeforeMaximize {
+                widthPercent = previous.width
+                heightPercent = previous.height
+                sizeBeforeMaximize = nil
+            } else {
+                sizeBeforeMaximize = (widthPercent, heightPercent)
+                widthPercent = 100
+                heightPercent = 100
+            }
+            cachedWidth = terminalSize.width
+        }
+        if animate {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.9), change)
+        } else {
+            change()
+        }
+    }
+
     func updateHeightByDelta(_ pixelHeight: CGFloat) {
+        sizeBeforeMaximize = nil
         let screen = resolvedScreen.frame
         let pct = Int((pixelHeight / screen.height) * 100)
         let clamped = min(max(pct, 20), 100)
@@ -521,6 +554,7 @@ final class WindowController: ObservableObject {
     }
 
     func updateWidthByDelta(_ pixelWidth: CGFloat) {
+        sizeBeforeMaximize = nil
         let screen = resolvedScreen.frame
         let pct = Int((pixelWidth / screen.width) * 100)
         let clamped = min(max(pct, 30), 100)
@@ -530,12 +564,14 @@ final class WindowController: ObservableObject {
     }
 
     func setWidthPercent(_ percent: Int) {
+        sizeBeforeMaximize = nil
         widthPercent = min(max(percent, 30), 100)
         savedWidthPercent = widthPercent
         cachedWidth = terminalSize.width
     }
 
     func setHeightPercent(_ percent: Int) {
+        sizeBeforeMaximize = nil
         heightPercent = min(max(percent, 20), 100)
         savedHeightPercent = heightPercent
     }
