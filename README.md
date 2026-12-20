@@ -19,6 +19,9 @@ sin API por socket, sin paneles de vista previa y sin auto-actualizaciones (Spar
   incluida en la app (zsh, bash, fish…); renombrar una pestaña a mano tiene prioridad.
 - **Temas integrados** — 13 paletas clásicas (Catppuccin, Dracula, Tokyo Night, One Dark, Nord, Gruvbox,
   Solarized, Monokai, Ubuntu, Homebrew…) elegibles en Ajustes → Theme, sin editar archivos.
+- **Efectos al escribir** — Ajustes → Theme → *Typing effect*: *Trail* (estela del cursor), *Pulse*
+  (onda en cada carácter) o *Sparks* (chispas al escribir, restos rojos al borrar). Son shaders de
+  Ghostty generados por la app; escribir usa el color del cursor y borrar el rojo del tema.
 - **Transparencia** — opacidad del fondo (30–100 %) y desenfoque opcional de lo que hay detrás.
 - **Configuración de Ghostty opcional** — fuentes, padding, opacidad y atajos desde
   `~/.config/ghostty/config`. Sus colores quedan anulados por el tema elegido.

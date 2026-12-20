@@ -142,6 +142,28 @@ struct SettingsView: View {
                 Spacer(minLength: 0)
             }
             .padding(.top, 4)
+
+            HStack(spacing: 10) {
+                Text("Typing effect")
+                Picker("Typing effect", selection: Binding(
+                    get: { themeStore.typingEffect },
+                    set: { themeStore.setTypingEffect($0) }
+                )) {
+                    ForEach(TypingEffect.allCases) { effect in
+                        Text(effect.name).tag(effect)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .fixedSize()
+
+                Text(themeStore.typingEffect.summary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+
+                Spacer(minLength: 0)
+            }
         }
     }
 

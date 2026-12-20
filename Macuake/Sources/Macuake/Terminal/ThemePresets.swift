@@ -144,6 +144,8 @@ final class ThemeStore: ObservableObject {
     @Published private(set) var opacity: Double
     /// Blur whatever is behind the terminal when it's translucent.
     @Published private(set) var blur: Bool
+    /// Cursor animation while typing/erasing (Ghostty custom shader).
+    @Published private(set) var typingEffect: TypingEffect
 
     var isTranslucent: Bool { opacity < 1.0 }
 
@@ -152,6 +154,14 @@ final class ThemeStore: ObservableObject {
         current = ThemePreset.preset(id: saved)
         opacity = Self.savedOpacity
         blur = UserDefaults.standard.object(forKey: Self.blurKey) as? Bool ?? true
+        typingEffect = TypingEffect.saved
+    }
+
+    func setTypingEffect(_ effect: TypingEffect) {
+        guard effect != typingEffect else { return }
+        typingEffect = effect
+        UserDefaults.standard.set(effect.rawValue, forKey: TypingEffect.defaultsKey)
+        applyToGhostty()
     }
 
     func select(_ preset: ThemePreset) {
@@ -202,7 +212,8 @@ final class ThemeStore: ObservableObject {
         let path = themeFilePath
         let dir = (path as NSString).deletingLastPathComponent
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-        try? preset.ghosttyConfig(opacity: opacity).write(toFile: path, atomically: true, encoding: .utf8)
+        let config = preset.ghosttyConfig(opacity: opacity) + "\n" + TypingEffect.saved.configLines() + "\n"
+        try? config.write(toFile: path, atomically: true, encoding: .utf8)
     }
 }
 
