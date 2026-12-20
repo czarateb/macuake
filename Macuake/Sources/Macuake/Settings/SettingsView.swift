@@ -44,294 +44,319 @@ struct SettingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Settings")
-                    .font(.title2.bold())
+            VStack(alignment: .leading, spacing: 22) {
+                header
 
-                GroupBox("General") {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Toggle("Launch at login", isOn: $launchAtLogin)
-                                .onChange(of: launchAtLogin) {
-                                    do {
-                                        if launchAtLogin {
-                                            try SMAppService.mainApp.register()
-                                        } else {
-                                            try SMAppService.mainApp.unregister()
-                                        }
-                                    } catch {
-                                        launchAtLogin = SMAppService.mainApp.status == .enabled
-                                    }
-                                }
-                            Spacer()
+                themeSection
+
+                Divider().opacity(0.5)
+
+                // Four columns on a wide panel, 2×2 when narrower, stacked as a last resort.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 32) {
+                        generalSection.settingsColumn()
+                        windowSection.settingsColumn()
+                        shellSection.settingsColumn()
+                        keyboardSection.settingsColumn()
+                    }
+                    Grid(alignment: .topLeading, horizontalSpacing: 32, verticalSpacing: 22) {
+                        GridRow {
+                            generalSection.settingsColumn()
+                            windowSection.settingsColumn()
                         }
-                        HStack {
-                            Toggle("Confirm before quitting", isOn: $confirmOnQuit)
-                            Spacer()
-                        }
-                        HStack {
-                            Toggle("Restore tabs on launch", isOn: $restoreTabsOnLaunch)
-                            Spacer()
-                        }
-                        HStack {
-                            Toggle("Disable animation", isOn: $disableAnimation)
-                            Spacer()
-                        }
-                        HStack {
-                            Toggle("Show icon in Dock", isOn: $showDockIcon)
-                                .onChange(of: showDockIcon) {
-                                    windowController.applyDockIconPolicy()
-                                }
-                            Spacer()
+                        GridRow {
+                            shellSection.settingsColumn()
+                            keyboardSection.settingsColumn()
                         }
                     }
-                    .padding(8)
-                }
-
-                GroupBox("Shell") {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Picker("Shell path:", selection: Binding(
-                                get: {
-                                    if isCustomShell { return "__custom__" }
-                                    let current = shellPath.isEmpty ? "auto" : shellPath
-                                    if current == "auto" { return "auto" }
-                                    if availableShells.contains(current) { return current }
-                                    return "__custom__"
-                                },
-                                set: { newValue in
-                                    if newValue == "__custom__" {
-                                        isCustomShell = true
-                                        customShellPath = shellPath
-                                    } else if newValue == "auto" {
-                                        isCustomShell = false
-                                        shellPath = ""
-                                    } else {
-                                        isCustomShell = false
-                                        shellPath = newValue
-                                    }
-                                }
-                            )) {
-                                Text("Auto ($SHELL)").tag("auto")
-                                ForEach(availableShells, id: \.self) { path in
-                                    Text(path).tag(path)
-                                }
-                                Divider()
-                                Text("Custom...").tag("__custom__")
-                            }
-                            Spacer()
-                        }
-
-                        if isCustomShell {
-                            HStack {
-                                TextField("Path to shell or command", text: Binding(
-                                    get: { customShellPath },
-                                    set: { customShellPath = $0; shellTestResult = nil }
-                                ))
-                                    .textFieldStyle(.roundedBorder)
-                                    .focused($shellFieldFocused)
-                                    .onSubmit { testAndApplyShell() }
-                                    .onChange(of: shellFieldFocused) {
-                                        if !shellFieldFocused && !customShellPath.isEmpty {
-                                            testAndApplyShell()
-                                        }
-                                    }
-                                Button("Test") { testAndApplyShell() }
-                                    .buttonStyle(.bordered)
-                            }
-
-                            if let result = shellTestResult {
-                                HStack(spacing: 4) {
-                                    switch result {
-                                    case .ok:
-                                        Image(systemName: "checkmark.circle.fill")
-                                            .foregroundStyle(themeStore.current.ansi(2))
-                                        Text("Valid executable — applied.")
-                                    case .notFound:
-                                        Image(systemName: "xmark.circle.fill")
-                                            .foregroundStyle(themeStore.current.ansi(1))
-                                        Text("File not found.")
-                                    case .notExecutable:
-                                        Image(systemName: "xmark.circle.fill")
-                                            .foregroundStyle(themeStore.current.ansi(1))
-                                        Text("Not executable.")
-                                    }
-                                }
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            }
-                        }
-
-                        Text("Changes apply to new tabs only.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(8)
-                }
-                .onAppear {
-                    let current = shellPath
-                    if !current.isEmpty && current != "auto" && !availableShells.contains(current) {
-                        isCustomShell = true
-                        customShellPath = current
+                    VStack(alignment: .leading, spacing: 22) {
+                        generalSection
+                        windowSection
+                        shellSection
+                        keyboardSection
                     }
                 }
 
-                GroupBox("Theme") {
-                    VStack(alignment: .leading, spacing: 12) {
-                        ThemePickerView(store: themeStore)
+                Divider().opacity(0.5)
 
-                        HStack {
-                            Text("Opacity:")
-                                .frame(width: 60, alignment: .leading)
-                            Slider(
-                                value: Binding(
-                                    get: { themeStore.opacity },
-                                    // Live chrome update while dragging; Ghostty reloads on release
-                                    set: { themeStore.setOpacity($0, commit: false) }
-                                ),
-                                in: ThemeStore.opacityRange,
-                                step: 0.05,
-                                onEditingChanged: { editing in
-                                    if !editing { themeStore.setOpacity(themeStore.opacity) }
-                                }
-                            )
-                            Text("\(Int((themeStore.opacity * 100).rounded()))%")
-                                .monospacedDigit()
-                                .frame(width: 40, alignment: .trailing)
-                        }
-
-                        Toggle("Blur background when translucent", isOn: Binding(
-                            get: { themeStore.blur },
-                            set: { themeStore.setBlur($0) }
-                        ))
-                        .disabled(!themeStore.isTranslucent)
-                    }
-                    .padding(8)
-                }
-
-                GroupBox("Keyboard") {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            KeyboardShortcuts.Recorder("Toggle Terminal:", name: .toggleTerminal)
-                            Spacer()
-                        }
-                        HStack {
-                            KeyboardShortcuts.Recorder("Next Tab:", name: .nextTab)
-                            Spacer()
-                        }
-                        HStack {
-                            KeyboardShortcuts.Recorder("Previous Tab:", name: .previousTab)
-                            Spacer()
-                        }
-                        Text("Ctrl+Tab and ⌘1-9 are always available.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(8)
-                }
-
-                GroupBox("Size") {
-                    VStack(spacing: 8) {
-                        HStack {
-                            Text("Width:")
-                                .frame(width: 50, alignment: .leading)
-                            Slider(
-                                value: Binding(
-                                    get: { Double(windowController.widthPercent) },
-                                    set: { windowController.setWidthPercent(Int($0)) }
-                                ),
-                                in: 30...100,
-                                step: 5
-                            )
-                            Text("\(windowController.widthPercent)%")
-                                .monospacedDigit()
-                                .frame(width: 36)
-                        }
-
-                        HStack {
-                            Text("Height:")
-                                .frame(width: 50, alignment: .leading)
-                            Slider(
-                                value: Binding(
-                                    get: { Double(windowController.heightPercent) },
-                                    set: { windowController.setHeightPercent(Int($0)) }
-                                ),
-                                in: 20...100,
-                                step: 5
-                            )
-                            Text("\(windowController.heightPercent)%")
-                                .monospacedDigit()
-                                .frame(width: 36)
-                        }
-                    }
-                    .padding(8)
-                }
-
-                GroupBox("Display") {
-                    HStack {
-                        Picker("Screen:", selection: Binding(
-                            get: { windowController.displayID },
-                            set: { windowController.setDisplayID($0) }
-                        )) {
-                            Text("Auto (follow cursor)").tag(0 as Int)
-                            ForEach(NSScreen.screens, id: \.self) { screen in
-                                Text(screen.localizedName)
-                                    .tag(screenID(for: screen))
-                            }
-                        }
-                        Spacer()
-                    }
-                    .padding(8)
-                }
-                Divider()
-                    .padding(.top, 8)
-
-                Button(action: {
-                    NSApplication.shared.terminate(nil)
-                }) {
-                    Label("Quit macuake", systemImage: "power")
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(themeStore.current.ansi(1))
-
-                Divider()
-                    .padding(.top, 8)
-
-                Text("macuake v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"))")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-
-                DisclosureGroup("Acknowledgements") {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("GhosttyKit")
-                            .font(.caption.bold())
-                        Text("Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors")
-                            .font(.system(size: 10))
-                            .foregroundStyle(.secondary)
-                        Text("MIT License — Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files, to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, subject to the above copyright notice and this permission notice being included in all copies or substantial portions of the Software.")
-                            .font(.system(size: 10))
-                            .foregroundStyle(.secondary)
-
-                        Divider()
-
-                        Text("KeyboardShortcuts")
-                            .font(.caption.bold())
-                        Text("Copyright (c) Sindre Sorhus")
-                            .font(.system(size: 10))
-                            .foregroundStyle(.secondary)
-                        Text("MIT License")
-                            .font(.system(size: 10))
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(8)
-                }
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
+                acknowledgements
             }
-            .padding(24)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 22)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .themedPage()
+    }
+
+    // MARK: - Sections
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Settings")
+                .font(.title2.bold())
+            Spacer()
+            Text("macuake v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"))")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+            Button(action: {
+                NSApplication.shared.terminate(nil)
+            }) {
+                Label("Quit", systemImage: "power")
+                    .font(.system(size: 12, weight: .medium))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(themeStore.current.ansi(1))
+            .padding(.leading, 12)
+        }
+    }
+
+    private var themeSection: some View {
+        SettingsSection("Theme", systemImage: "paintpalette") {
+            ThemePickerView(store: themeStore)
+
+            HStack(spacing: 24) {
+                HStack {
+                    Text("Opacity")
+                    Slider(
+                        value: Binding(
+                            get: { themeStore.opacity },
+                            // Live chrome update while dragging; Ghostty reloads on release
+                            set: { themeStore.setOpacity($0, commit: false) }
+                        ),
+                        in: ThemeStore.opacityRange,
+                        step: 0.05,
+                        onEditingChanged: { editing in
+                            if !editing { themeStore.setOpacity(themeStore.opacity) }
+                        }
+                    )
+                    .frame(maxWidth: 320)
+                    Text("\(Int((themeStore.opacity * 100).rounded()))%")
+                        .monospacedDigit()
+                        .frame(width: 40, alignment: .trailing)
+                }
+
+                Toggle("Blur background when translucent", isOn: Binding(
+                    get: { themeStore.blur },
+                    set: { themeStore.setBlur($0) }
+                ))
+                .disabled(!themeStore.isTranslucent)
+
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 4)
+        }
+    }
+
+    private var generalSection: some View {
+        SettingsSection("General", systemImage: "gearshape") {
+            Toggle("Launch at login", isOn: $launchAtLogin)
+                .onChange(of: launchAtLogin) {
+                    do {
+                        if launchAtLogin {
+                            try SMAppService.mainApp.register()
+                        } else {
+                            try SMAppService.mainApp.unregister()
+                        }
+                    } catch {
+                        launchAtLogin = SMAppService.mainApp.status == .enabled
+                    }
+                }
+            Toggle("Restore tabs on launch", isOn: $restoreTabsOnLaunch)
+            Toggle("Confirm before quitting", isOn: $confirmOnQuit)
+            Toggle("Disable animation", isOn: $disableAnimation)
+            Toggle("Show icon in Dock", isOn: $showDockIcon)
+                .onChange(of: showDockIcon) {
+                    windowController.applyDockIconPolicy()
+                }
+        }
+    }
+
+    private var windowSection: some View {
+        SettingsSection("Window", systemImage: "macwindow") {
+            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 10) {
+                GridRow {
+                    Text("Width")
+                        .gridColumnAlignment(.trailing)
+                    Slider(
+                        value: Binding(
+                            get: { Double(windowController.widthPercent) },
+                            set: { windowController.setWidthPercent(Int($0)) }
+                        ),
+                        in: 30...100,
+                        step: 5
+                    )
+                    Text("\(windowController.widthPercent)%")
+                        .monospacedDigit()
+                        .frame(width: 36, alignment: .trailing)
+                }
+                GridRow {
+                    Text("Height")
+                    Slider(
+                        value: Binding(
+                            get: { Double(windowController.heightPercent) },
+                            set: { windowController.setHeightPercent(Int($0)) }
+                        ),
+                        in: 20...100,
+                        step: 5
+                    )
+                    Text("\(windowController.heightPercent)%")
+                        .monospacedDigit()
+                        .frame(width: 36, alignment: .trailing)
+                }
+                GridRow {
+                    Text("Screen")
+                    Picker("Screen", selection: Binding(
+                        get: { windowController.displayID },
+                        set: { windowController.setDisplayID($0) }
+                    )) {
+                        Text("Auto (follow cursor)").tag(0 as Int)
+                        ForEach(NSScreen.screens, id: \.self) { screen in
+                            Text(screen.localizedName)
+                                .tag(screenID(for: screen))
+                        }
+                    }
+                    .labelsHidden()
+                    .gridCellColumns(2)
+                }
+            }
+        }
+    }
+
+    private var shellSection: some View {
+        SettingsSection("Shell", systemImage: "terminal") {
+            Picker("Shell", selection: Binding(
+                get: {
+                    if isCustomShell { return "__custom__" }
+                    let current = shellPath.isEmpty ? "auto" : shellPath
+                    if current == "auto" { return "auto" }
+                    if availableShells.contains(current) { return current }
+                    return "__custom__"
+                },
+                set: { newValue in
+                    if newValue == "__custom__" {
+                        isCustomShell = true
+                        customShellPath = shellPath
+                    } else if newValue == "auto" {
+                        isCustomShell = false
+                        shellPath = ""
+                    } else {
+                        isCustomShell = false
+                        shellPath = newValue
+                    }
+                }
+            )) {
+                Text("Auto ($SHELL)").tag("auto")
+                ForEach(availableShells, id: \.self) { path in
+                    Text(path).tag(path)
+                }
+                Divider()
+                Text("Custom...").tag("__custom__")
+            }
+            .labelsHidden()
+
+            if isCustomShell {
+                HStack {
+                    TextField("Path to shell or command", text: Binding(
+                        get: { customShellPath },
+                        set: { customShellPath = $0; shellTestResult = nil }
+                    ))
+                        .textFieldStyle(.roundedBorder)
+                        .focused($shellFieldFocused)
+                        .onSubmit { testAndApplyShell() }
+                        .onChange(of: shellFieldFocused) {
+                            if !shellFieldFocused && !customShellPath.isEmpty {
+                                testAndApplyShell()
+                            }
+                        }
+                    Button("Test") { testAndApplyShell() }
+                        .buttonStyle(.bordered)
+                }
+
+                if let result = shellTestResult {
+                    HStack(spacing: 4) {
+                        switch result {
+                        case .ok:
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(themeStore.current.ansi(2))
+                            Text("Valid executable — applied.")
+                        case .notFound:
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(themeStore.current.ansi(1))
+                            Text("File not found.")
+                        case .notExecutable:
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(themeStore.current.ansi(1))
+                            Text("Not executable.")
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                }
+            }
+
+            Text("Changes apply to new tabs only.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .onAppear {
+            let current = shellPath
+            if !current.isEmpty && current != "auto" && !availableShells.contains(current) {
+                isCustomShell = true
+                customShellPath = current
+            }
+        }
+    }
+
+    private var keyboardSection: some View {
+        SettingsSection("Keyboard", systemImage: "keyboard") {
+            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+                GridRow {
+                    Text("Toggle terminal")
+                        .gridColumnAlignment(.trailing)
+                    KeyboardShortcuts.Recorder(for: .toggleTerminal)
+                }
+                GridRow {
+                    Text("Next tab")
+                    KeyboardShortcuts.Recorder(for: .nextTab)
+                }
+                GridRow {
+                    Text("Previous tab")
+                    KeyboardShortcuts.Recorder(for: .previousTab)
+                }
+            }
+            Text("Ctrl+Tab and ⌘1-9 are always available.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var acknowledgements: some View {
+        DisclosureGroup("Acknowledgements") {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("GhosttyKit")
+                    .font(.caption.bold())
+                Text("Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                Text("MIT License — Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files, to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, subject to the above copyright notice and this permission notice being included in all copies or substantial portions of the Software.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+
+                Divider()
+
+                Text("KeyboardShortcuts")
+                    .font(.caption.bold())
+                Text("Copyright (c) Sindre Sorhus")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                Text("MIT License")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(8)
+        }
+        .font(.system(size: 11))
+        .foregroundStyle(.secondary)
     }
 
     private func testAndApplyShell() {
@@ -350,5 +375,41 @@ struct SettingsView: View {
 
     private func screenID(for screen: NSScreen) -> Int {
         (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.intValue ?? 0
+    }
+}
+
+// MARK: - Layout helpers
+
+/// A settings group: accent-colored icon + title above its controls, no box or fill.
+private struct SettingsSection<Content: View>: View {
+    let title: String
+    let systemImage: String
+    @ViewBuilder let content: Content
+    @ObservedObject private var themeStore = ThemeStore.shared
+
+    init(_ title: String, systemImage: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.systemImage = systemImage
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(title, systemImage: systemImage)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(themeStore.current.accentColor)
+            VStack(alignment: .leading, spacing: 8) {
+                content
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private extension View {
+    /// Column inside the multi-column layout: share the width evenly, with a floor
+    /// so ViewThatFits falls back to fewer columns before controls get cramped.
+    func settingsColumn() -> some View {
+        frame(minWidth: 230, maxWidth: .infinity, alignment: .topLeading)
     }
 }
