@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Local dev loop: build with xcodebuild, assemble build/Macuake.app, ad-hoc sign, launch.
+# Local dev loop: build with xcodebuild, assemble build.noindex/Macuake.app, ad-hoc sign, launch.
 # Does NOT install to /Applications.
 #
 # Usage: ./scripts/dev-run.sh [--release] [--no-launch]
@@ -32,7 +32,7 @@ fi
 
 DERIVED="$PROJECT_ROOT/.build/xcode"
 PRODUCTS="$DERIVED/Build/Products/$CONFIG"
-APP="$PROJECT_ROOT/build/Macuake.app"
+APP="$PROJECT_ROOT/build.noindex/Macuake.app"
 ENTITLEMENTS="$PROJECT_ROOT/Macuake/Resources/Macuake.entitlements"
 
 echo "==> Building ($CONFIG)..."

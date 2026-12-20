@@ -25,9 +25,9 @@ para descargar GhosttyKit precompilado.
 ```bash
 git clone --recursive <url-de-tu-fork>
 cd macuake
-./scripts/dev-run.sh             # compila (debug), arma build/Macuake.app y la lanza
+./scripts/dev-run.sh             # compila (debug), arma build.noindex/Macuake.app y la lanza
 ./scripts/dev-run.sh --release   # build optimizado
-./scripts/build-install.sh       # release + instala en /Applications/Macuake_dev.app
+./scripts/build-install.sh       # release + instala/actualiza /Applications/Macuake.app
 ./scripts/test-all.sh            # tests unitarios
 ```
 

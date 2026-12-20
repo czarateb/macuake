@@ -4,7 +4,7 @@ set -euo pipefail
 # Build a release Macuake.app and install it to /Applications.
 # Usage: ./scripts/build-install.sh
 #
-# Installs as Macuake_dev.app so it doesn't overwrite an official Macuake.app.
+# Installs (replacing) /Applications/Macuake.app.
 # Override with INSTALL_NAME=Whatever ./scripts/build-install.sh
 #
 # Signing is ad-hoc by default. To sign with your own certificate:
@@ -12,9 +12,9 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-APP_BUNDLE="$PROJECT_ROOT/build/Macuake.app"
+APP_BUNDLE="$PROJECT_ROOT/build.noindex/Macuake.app"
 ENTITLEMENTS="$PROJECT_ROOT/Macuake/Resources/Macuake.entitlements"
-INSTALL_NAME="${INSTALL_NAME:-Macuake_dev}"
+INSTALL_NAME="${INSTALL_NAME:-Macuake}"
 INSTALL_PATH="/Applications/${INSTALL_NAME}.app"
 
 # Build + assemble + ad-hoc sign (shared with the dev loop)
