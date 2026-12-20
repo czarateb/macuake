@@ -61,6 +61,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.windowController.revealTab(id: tabID)
         }
         ActivityNotifier.shared.activate()
+        let finder = FinderIntegration { [weak self] dir in
+            self?.windowController.openTab(in: dir)
+        }
+        windowController.finderIntegration = finder
+        finder.registerService()
         setupStatusItem()
         setupHotkey()
     }

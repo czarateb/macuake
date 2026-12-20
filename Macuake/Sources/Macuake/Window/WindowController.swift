@@ -348,6 +348,10 @@ final class WindowController: ObservableObject {
                 // ⌘] → next pane
                 self.tabManager.moveFocusInActiveTab(.next)
                 return nil
+            case Self.kVK_F where shift:
+                // ⌘⇧F → new tab in the front Finder window's folder
+                self.finderIntegration?.openTabInFrontFinderWindow()
+                return nil
             case Self.kVK_F where !shift:
                 // ⌘F → show find bar
                 self.tabManager.activeTab?.instance?.backend.showFindBar()
@@ -612,6 +616,15 @@ final class WindowController: ObservableObject {
         tabManager.openHelp()
         if state == .hidden { show() }
     }
+
+    /// Open a new tab in `directory` and show the panel (Finder integration).
+    func openTab(in directory: String) {
+        tabManager.addTab(in: directory)
+        if state == .hidden { show() }
+    }
+
+    /// Set by AppDelegate; handles ⌘⇧F.
+    var finderIntegration: FinderIntegration?
 
     /// Bring a tab to the front (from a notification click).
     func revealTab(id: String) {

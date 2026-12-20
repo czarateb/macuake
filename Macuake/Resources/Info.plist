@@ -14,5 +14,27 @@
 	<string>1</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>macuake asks Finder for the folder of its front window to open a new tab there (⌘⇧F).</string>
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>New macuake Tab Here</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>openTabInFolder</string>
+			<key>NSPortName</key>
+			<string>Macuake</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.folder</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>
