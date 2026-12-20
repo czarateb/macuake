@@ -76,10 +76,6 @@ struct SettingsView: View {
                         keyboardSection
                     }
                 }
-
-                Divider().opacity(0.5)
-
-                acknowledgements
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 22)
@@ -328,35 +324,6 @@ struct SettingsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-    }
-
-    private var acknowledgements: some View {
-        DisclosureGroup("Acknowledgements") {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("GhosttyKit")
-                    .font(.caption.bold())
-                Text("Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
-                Text("MIT License — Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files, to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, subject to the above copyright notice and this permission notice being included in all copies or substantial portions of the Software.")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
-
-                Divider()
-
-                Text("KeyboardShortcuts")
-                    .font(.caption.bold())
-                Text("Copyright (c) Sindre Sorhus")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
-                Text("MIT License")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(8)
-        }
-        .font(.system(size: 11))
-        .foregroundStyle(.secondary)
     }
 
     private func testAndApplyShell() {
