@@ -20,7 +20,7 @@ struct MacuakeApp: App {
 
     static func main() {
         // Prevent multiple instances
-        let runningApps = NSRunningApplication.runningApplications(withBundleIdentifier: "com.maquake.app")
+        let runningApps = NSRunningApplication.runningApplications(withBundleIdentifier: "com.solid.macuake")
         if runningApps.count > 1 {
             // Another instance is already running — activate it and exit
             runningApps.first(where: { $0 != .current })?.activate()
@@ -53,44 +53,12 @@ struct MacuakeApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let windowController = WindowController()
     private var statusItem: NSStatusItem!
-    private var controlServer: ControlServer?
-    private var mcpHTTPServer: MCPHTTPServer?
-    private var debugWindow: DebugTerminalWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         DockIconPolicy.apply()
         GhosttyApp.shared.initialize()
-
-        // Launch debug terminal window if --debug-window flag is passed
-        if CommandLine.arguments.contains("--debug-window") {
-            NSApp.setActivationPolicy(.regular)
-            let dw = DebugTerminalWindow()
-            let script = "/Users/maksimnagaev/Projects/macuake/scripts/tui-test.sh"
-            dw.open(command: script)
-            debugWindow = dw
-
-            // Screenshot after TUI renders
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-                dw.dumpLayerTree()
-                let path = "/tmp/macuake-debug-screenshot.png"
-                dw.screenshot(to: path)
-                let alpha = dw.measureAlpha(fromScreenshot: path)
-                print("DEBUG: Screenshot saved to \(path)")
-                print("DEBUG: Center alpha = \(alpha) (1.0 = fully opaque)")
-            }
-            return
-        }
         setupStatusItem()
         setupHotkey()
-        let cs = ControlServer(windowController: windowController)
-        controlServer = cs
-        let mcpAccess = UserDefaults.standard.string(forKey: "mcpAccess") ?? "ask"
-        if mcpAccess != "disabled" {
-            let mcp = MCPHTTPServer(controlServer: cs)
-            mcp.start()
-            mcpHTTPServer = mcp
-        }
-        _ = SparkleUpdater.shared // Start automatic update checks
     }
 
     private func setupStatusItem() {
@@ -123,10 +91,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsItem.target = self
         menu.addItem(settingsItem)
 
-        let updateItem = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
-        updateItem.target = self
-        menu.addItem(updateItem)
-
         let helpItem = NSMenuItem(title: "Help", action: #selector(openHelpMenu), keyEquivalent: "/")
         helpItem.keyEquivalentModifierMask = .command
         helpItem.target = self
@@ -156,10 +120,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openHelpMenu() {
         windowController.openHelp()
-    }
-
-    @objc private func checkForUpdates() {
-        SparkleUpdater.shared.checkForUpdates()
     }
 
     /// Clicking the Dock icon toggles the terminal. A click on a visible panel is

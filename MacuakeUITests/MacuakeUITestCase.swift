@@ -15,7 +15,7 @@ class MacuakeUITestCase: XCTestCase {
     }
 
     func macuakeApp() -> XCUIApplication {
-        let app = XCUIApplication(bundleIdentifier: "com.maquake.app")
+        let app = XCUIApplication(bundleIdentifier: "com.solid.macuake")
         app.launchArguments.append(contentsOf: ["-ApplePersistenceIgnoreState", "YES"])
         return app
     }

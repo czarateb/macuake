@@ -11,9 +11,6 @@ extension KeyboardShortcuts.Name {
 struct SettingsView: View {
     @ObservedObject var windowController: WindowController
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
-    @AppStorage("apiAccess") private var apiAccess: String = "ask"
-    @AppStorage("mcpAccess") private var mcpAccess: String = "ask"
-    @AppStorage("mcpPreviewPanels") private var mcpPreviewPanels: Bool = false
     @AppStorage("confirmOnQuit") private var confirmOnQuit: Bool = false
     @AppStorage("restoreTabsOnLaunch") private var restoreTabsOnLaunch: Bool = true
     @AppStorage("disableAnimation") private var disableAnimation: Bool = false
@@ -178,37 +175,6 @@ struct SettingsView: View {
                     }
                 }
 
-                GroupBox("API") {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Picker("Socket API (/tmp/macuake.sock):", selection: $apiAccess) {
-                                Text("Enabled").tag("enabled")
-                                Text("Ask on first request").tag("ask")
-                                Text("Disabled").tag("disabled")
-                            }
-                            .pickerStyle(.menu)
-                            Spacer()
-                        }
-                        HStack {
-                            Picker("MCP server (HTTP, port \(String(MCPHTTPServer.defaultPort))):", selection: $mcpAccess) {
-                                Text("Enabled").tag("enabled")
-                                Text("Ask on first request").tag("ask")
-                                Text("Disabled").tag("disabled")
-                            }
-                            .pickerStyle(.menu)
-                            Spacer()
-                        }
-                        Toggle("Enable preview panels (preview_file / preview_cdp)", isOn: $mcpPreviewPanels)
-                        Text("Let the API/MCP open file & browser previews in a split pane. Off by default.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                        Text("MCP server changes take effect after restart.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                    .padding(8)
-                }
-
                 GroupBox("Terminal Appearance") {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Fonts, colors, opacity and themes are configured via Ghostty config.")
@@ -306,26 +272,6 @@ struct SettingsView: View {
                     }
                     .padding(8)
                 }
-                GroupBox("Updates") {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Toggle("Check for updates automatically", isOn: Binding(
-                                get: { SparkleUpdater.shared.automaticallyChecksForUpdates },
-                                set: { SparkleUpdater.shared.automaticallyChecksForUpdates = $0 }
-                            ))
-                            Spacer()
-                        }
-                        HStack {
-                            Button("Check for Updates…") {
-                                SparkleUpdater.shared.checkForUpdates()
-                            }
-                            .disabled(!SparkleUpdater.shared.canCheckForUpdates)
-                            Spacer()
-                        }
-                    }
-                    .padding(8)
-                }
-
                 Divider()
                     .padding(.top, 8)
 

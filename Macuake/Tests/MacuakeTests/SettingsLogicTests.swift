@@ -217,47 +217,6 @@ struct ConfiguredShellTests {
     }
 }
 
-// MARK: - ControlServer.accessState
-
-@MainActor
-@Suite(.serialized)
-struct APIAccessStateTests {
-
-    @Test func defaultState_isUnset() {
-        UserDefaults.standard.removeObject(forKey: "apiAccess")
-        #expect(ControlServer.accessState == "unset")
-    }
-
-    @Test func setState_enabled_persists() {
-        ControlServer.accessState = "enabled"
-        #expect(ControlServer.accessState == "enabled")
-        UserDefaults.standard.removeObject(forKey: "apiAccess")
-    }
-
-    @Test func setState_disabled_persists() {
-        ControlServer.accessState = "disabled"
-        #expect(ControlServer.accessState == "disabled")
-        UserDefaults.standard.removeObject(forKey: "apiAccess")
-    }
-
-    @Test func setState_overwritesPrevious() {
-        ControlServer.accessState = "enabled"
-        ControlServer.accessState = "disabled"
-        #expect(ControlServer.accessState == "disabled")
-        UserDefaults.standard.removeObject(forKey: "apiAccess")
-    }
-
-    @Test func setState_enabledDisabled_roundTrips() {
-        ControlServer.accessState = "enabled"
-        #expect(ControlServer.accessState == "enabled")
-        ControlServer.accessState = "disabled"
-        #expect(ControlServer.accessState == "disabled")
-        ControlServer.accessState = "enabled"
-        #expect(ControlServer.accessState == "enabled")
-        UserDefaults.standard.removeObject(forKey: "apiAccess")
-    }
-}
-
 // MARK: - GhosttyApp config path tests
 
 @MainActor

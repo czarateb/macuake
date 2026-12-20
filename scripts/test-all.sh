@@ -1,39 +1,22 @@
 #!/bin/bash
-# Run all macuake tests: unit tests (SPM) + E2E tests (Socket API).
+# Run all macuake unit tests (via xcodebuild).
 # XCUITests run separately from Xcode IDE.
 #
 # Usage:
-#   scripts/test-all.sh          # run all
-#   scripts/test-all.sh unit     # unit tests only
-#   scripts/test-all.sh e2e      # E2E tests only (requires running macuake)
+#   scripts/test-all.sh
 
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-MODE="${1:-all}"
-EXIT=0
-
-if [ "$MODE" = "all" ] || [ "$MODE" = "unit" ]; then
-    echo "=== Unit Tests (SPM) ==="
-    bash scripts/run-tests.sh
-    if [ $? -ne 0 ]; then EXIT=1; fi
-fi
-
-if [ "$MODE" = "all" ] || [ "$MODE" = "e2e" ]; then
-    echo ""
-    echo "=== E2E Tests (Socket API) ==="
-    if [ -S /tmp/macuake.sock ]; then
-        python3 scripts/e2e-test.py
-        if [ $? -ne 0 ]; then EXIT=1; fi
-    else
-        echo "  SKIP — macuake not running (no /tmp/macuake.sock)"
-        echo "  Start macuake and enable API in Settings first."
-    fi
-fi
+echo "=== Unit Tests ==="
+xcodebuild -scheme Macuake -destination 'platform=macOS,arch=arm64' \
+    -derivedDataPath .build/xcode test 2>&1 \
+    | grep -E "Test run with|✘ Test .* recorded an issue|\*\* TEST"
+EXIT=${PIPESTATUS[0]}
 
 echo ""
 echo "=== XCUITests ==="
-echo "  Run from Xcode: open Macuake.xcodeproj → Cmd+U"
+echo "  Run from Xcode: generate the project with XcodeGen (project.yml) → Cmd+U"
 echo ""
 
 exit $EXIT
