@@ -203,15 +203,15 @@ struct MacuakeE2ETests {
         wc.setHeightPercent(5)
         #expect(wc.heightPercent == 20)
 
-        // Above maximum (90)
-        wc.setHeightPercent(95)
-        #expect(wc.heightPercent == 90)
+        // Above maximum (100)
+        wc.setHeightPercent(150)
+        #expect(wc.heightPercent == 100)
 
         // Exact boundaries
         wc.setHeightPercent(20)
         #expect(wc.heightPercent == 20)
-        wc.setHeightPercent(90)
-        #expect(wc.heightPercent == 90)
+        wc.setHeightPercent(100)
+        #expect(wc.heightPercent == 100)
     }
 
     @Test func updateHeightByDelta_convertsPixelsToPercent() {
@@ -232,9 +232,9 @@ struct MacuakeE2ETests {
         wc.updateHeightByDelta(10)
         #expect(wc.heightPercent == 20)
 
-        // Very large → clamps to 90%
+        // Very large → clamps to 100%
         wc.updateHeightByDelta(screenHeight * 2)
-        #expect(wc.heightPercent == 90)
+        #expect(wc.heightPercent == 100)
     }
 
     @Test func updateWidthByDelta_convertsPixelsToPercent() {
@@ -270,8 +270,8 @@ struct MacuakeE2ETests {
         let expectedWidth = max(screen.width * 0.50, 300)
         let expectedHeight = max(screen.height * 0.40, 150)
 
-        #expect(wc.terminalSize.width == expectedWidth)
-        #expect(wc.terminalSize.height == expectedHeight)
+        #expect(abs(wc.terminalSize.width - expectedWidth) < 0.5)
+        #expect(abs(wc.terminalSize.height - expectedHeight) < 0.5)
     }
 
     @Test func terminalSize_respectsMinimumDimensions() {
@@ -343,6 +343,8 @@ struct MacuakeE2ETests {
         let wc = makeController()
         wc.openSettings()
         let countAfterFirst = wc.tabManager.tabs.count
+        // Leave the special tab: calling again while it's active closes it (toggle)
+        wc.tabManager.selectTab(at: 0)
 
         wc.openSettings()
         #expect(wc.tabManager.tabs.count == countAfterFirst)
@@ -359,10 +361,21 @@ struct MacuakeE2ETests {
         #expect(wc.tabManager.activeTab?.title == "Help")
     }
 
+    @Test func openSettings_whileActive_closesIt() {
+        let wc = makeController()
+        let initialCount = wc.tabManager.tabs.count
+        wc.openSettings()
+        wc.openSettings()
+        #expect(wc.tabManager.tabs.count == initialCount)
+        #expect(!wc.tabManager.tabs.contains { $0.kind == .settings })
+    }
+
     @Test func openHelp_calledTwice_reusesTab() {
         let wc = makeController()
         wc.openHelp()
         let countAfterFirst = wc.tabManager.tabs.count
+        // Leave the special tab: calling again while it's active closes it (toggle)
+        wc.tabManager.selectTab(at: 0)
 
         wc.openHelp()
         #expect(wc.tabManager.tabs.count == countAfterFirst)

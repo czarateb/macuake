@@ -24,7 +24,7 @@ final class GhosttyApp: @unchecked Sendable {
     static var disableForTesting = false
 
     /// Detect if running inside a test host (xctest or swiftpm-testing-helper).
-    private static var isTestEnvironment: Bool {
+    static var isTestEnvironment: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         || ProcessInfo.processInfo.processName.contains("xctest")
         || ProcessInfo.processInfo.processName.contains("swiftpm-testing-helper")

@@ -83,7 +83,8 @@ struct GhosttyBackendProcessTests {
 @Suite(.serialized)
 struct GhosttyBackendSplitTests {
 
-    @Test func createSplitSurface_returnsNewBackend() throws {
+    @Test(.enabled(if: ghosttySurfacesAvailable, "needs MACUAKE_TEST_GHOSTTY=1 and a GPU"))
+    func createSplitSurface_returnsNewBackend() throws {
         let backend = GhosttyBackend()
         backend.startProcess(executable: "/bin/zsh", execName: "-zsh", currentDirectory: nil)
         try #require(backend.surface != nil, "Surface creation not available (VM GPU)")
@@ -95,7 +96,8 @@ struct GhosttyBackendSplitTests {
         backend.terminate()
     }
 
-    @Test func createSplitSurface_newBackendHasSurface() throws {
+    @Test(.enabled(if: ghosttySurfacesAvailable, "needs MACUAKE_TEST_GHOSTTY=1 and a GPU"))
+    func createSplitSurface_newBackendHasSurface() throws {
         let backend = GhosttyBackend()
         backend.startProcess(executable: "/bin/zsh", execName: "-zsh", currentDirectory: nil)
         try #require(backend.surface != nil, "Surface creation not available (VM GPU)")
@@ -106,7 +108,8 @@ struct GhosttyBackendSplitTests {
         backend.terminate()
     }
 
-    @Test func createSplitSurface_originalStillWorks() throws {
+    @Test(.enabled(if: ghosttySurfacesAvailable, "needs MACUAKE_TEST_GHOSTTY=1 and a GPU"))
+    func createSplitSurface_originalStillWorks() throws {
         let backend = GhosttyBackend()
         backend.startProcess(executable: "/bin/zsh", execName: "-zsh", currentDirectory: nil)
         try #require(backend.surface != nil, "Surface creation not available (VM GPU)")
@@ -168,7 +171,8 @@ struct GhosttyBackendIOTests {
 @Suite(.serialized)
 struct GhosttyBackendTerminateTests {
 
-    @Test func terminate_clearsSurface() throws {
+    @Test(.enabled(if: ghosttySurfacesAvailable, "needs MACUAKE_TEST_GHOSTTY=1 and a GPU"))
+    func terminate_clearsSurface() throws {
         let backend = GhosttyBackend()
         backend.startProcess(executable: "/bin/zsh", execName: "-zsh", currentDirectory: nil)
         try #require(backend.surface != nil, "Surface creation not available (VM GPU)")

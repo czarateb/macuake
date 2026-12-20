@@ -336,8 +336,8 @@ struct WindowControllerResizeTests {
 
     @Test func setHeightPercent_aboveMaximum_clamps() {
         let wc = WindowController()
-        wc.setHeightPercent(95)
-        #expect(wc.heightPercent == 90)
+        wc.setHeightPercent(150)
+        #expect(wc.heightPercent == 100)
     }
 
     @Test func terminalSize_minimumDimensions() {

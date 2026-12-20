@@ -272,6 +272,8 @@ struct UIComponentTests {
         let wc = makeController()
         wc.tabManager.openSettings()
         let count1 = wc.tabManager.tabs.count
+        // Leave the special tab: calling again while it's active closes it (toggle)
+        wc.tabManager.selectTab(at: 0)
         wc.tabManager.openSettings()
         #expect(wc.tabManager.tabs.count == count1)
         #expect(wc.tabManager.activeTab?.kind == .settings)
@@ -281,6 +283,8 @@ struct UIComponentTests {
         let wc = makeController()
         wc.tabManager.openHelp()
         let count1 = wc.tabManager.tabs.count
+        // Leave the special tab: calling again while it's active closes it (toggle)
+        wc.tabManager.selectTab(at: 0)
         wc.tabManager.openHelp()
         #expect(wc.tabManager.tabs.count == count1)
         #expect(wc.tabManager.activeTab?.kind == .help)
@@ -904,6 +908,8 @@ struct WindowControllerSettingsHelpTests {
         let wc = WindowController()
         wc.openSettings()
         let count1 = wc.tabManager.tabs.count
+        // Leave the special tab: calling again while it's active closes it (toggle)
+        wc.tabManager.selectTab(at: 0)
         wc.openSettings() // second call should not add another
         #expect(wc.tabManager.tabs.count == count1)
     }
@@ -919,6 +925,8 @@ struct WindowControllerSettingsHelpTests {
         let wc = WindowController()
         wc.openHelp()
         let count1 = wc.tabManager.tabs.count
+        // Leave the special tab: calling again while it's active closes it (toggle)
+        wc.tabManager.selectTab(at: 0)
         wc.openHelp()
         #expect(wc.tabManager.tabs.count == count1)
     }

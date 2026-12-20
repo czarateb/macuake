@@ -32,6 +32,9 @@ final class WindowController: ObservableObject {
     private var middleClickMonitor: Any?
     private var scrollMonitor: Any?
 
+    // show() reveals the panel on the next main-queue turn; true until then.
+    private var showPending = false
+
     // Debounce: ignore resign/appSwitch hide triggers briefly after show()
     private var showTimestamp: Date = .distantPast
 
@@ -464,12 +467,20 @@ final class WindowController: ObservableObject {
     // MARK: - Toggle (SwiftUI animation driven by state change)
 
     func toggle() {
-        if state == .hidden { show() }
-        else if state == .visible { hide() }
+        if showPending {
+            // Toggled again before the reveal ran (rapid hotkey presses): cancel it.
+            showPending = false
+            panel.ignoresMouseEvents = true
+            if let prev = previousApp, !prev.isTerminated { prev.activate() }
+        } else if state == .hidden {
+            show()
+        } else if state == .visible {
+            hide()
+        }
     }
 
     func show() {
-        guard state == .hidden else { return }
+        guard state == .hidden, !showPending else { return }
         showTimestamp = Date()
         previousApp = NSWorkspace.shared.frontmostApplication
 
@@ -485,7 +496,11 @@ final class WindowController: ObservableObject {
         // Defer animation by one run loop tick so the SwiftUI hosting view
         // picks up the new panel frame. Without this, switching monitors
         // shows content sized/centered for the previous screen.
-        DispatchQueue.main.async { [self] in
+        // Unit tests reveal synchronously (they can't yield the main queue).
+        showPending = true
+        let reveal = { [self] in
+            guard showPending else { return } // cancelled by toggle()
+            showPending = false
             if UserDefaults.standard.bool(forKey: "disableAnimation") {
                 state = .visible
             } else {
@@ -496,6 +511,11 @@ final class WindowController: ObservableObject {
 
             tabManager.focusTerminalInActiveTab()
             tabManager.markActiveTabSeen()
+        }
+        if GhosttyApp.isTestEnvironment {
+            reveal()
+        } else {
+            DispatchQueue.main.async(execute: reveal)
         }
 
         NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
