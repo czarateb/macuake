@@ -10,6 +10,7 @@ extension KeyboardShortcuts.Name {
 
 struct SettingsView: View {
     @ObservedObject var windowController: WindowController
+    @ObservedObject private var themeStore = ThemeStore.shared
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage("confirmOnQuit") private var confirmOnQuit: Bool = false
     @AppStorage("restoreTabsOnLaunch") private var restoreTabsOnLaunch: Bool = true
@@ -175,27 +176,9 @@ struct SettingsView: View {
                     }
                 }
 
-                GroupBox("Terminal Appearance") {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Fonts, colors, opacity and themes are configured via Ghostty config.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-
-                        HStack(spacing: 12) {
-                            Button("Open Config") {
-                                GhosttyApp.shared.openConfig()
-                            }
-                            .buttonStyle(.bordered)
-
-                            Button("Reload Config") {
-                                GhosttyApp.shared.reloadConfig()
-                            }
-                            .buttonStyle(.bordered)
-
-                            Spacer()
-                        }
-                    }
-                    .padding(8)
+                GroupBox("Theme") {
+                    ThemePickerView(store: themeStore)
+                        .padding(8)
                 }
 
                 GroupBox("Keyboard") {

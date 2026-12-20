@@ -12,8 +12,12 @@ sin API por socket, sin paneles de vista previa y sin auto-actualizaciones (Spar
 
 - **Hotkey global** — `Option+Space` (configurable) la despliega desde cualquier app. Sin icono en el Dock.
 - **Acelerada por GPU** — renderer Metal de GhosttyKit: true color, ligaduras.
-- **Pestañas y paneles divididos** horizontal/vertical.
-- **Configuración de Ghostty** — fuentes, colores, opacidad y atajos desde `~/.config/ghostty/config`.
+- **Pestañas y paneles divididos** horizontal/vertical. Barra de pestañas y herramientas en la parte
+  inferior: la terminal empieza justo bajo la barra de menús.
+- **Temas integrados** — 13 paletas clásicas (Catppuccin, Dracula, Tokyo Night, One Dark, Nord, Gruvbox,
+  Solarized, Monokai, Ubuntu, Homebrew…) elegibles en Ajustes → Theme, sin editar archivos.
+- **Configuración de Ghostty opcional** — fuentes, padding, opacidad y atajos desde
+  `~/.config/ghostty/config`. Sus colores quedan anulados por el tema elegido.
 - **Multi-pantalla** — sigue al cursor entre monitores, respeta el notch.
 - **Fijar (pin)** — evita que se oculte al perder el foco.
 

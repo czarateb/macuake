@@ -402,14 +402,15 @@ final class WindowController: ObservableObject {
         scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
             guard let self, self.panel.isKeyWindow, self.state == .visible else { return event }
 
-            // Only handle scroll when mouse is in the tab bar area (top ~36pt below menu bar)
+            // Only handle scroll when mouse is in the tab bar area (bottom 36pt of the terminal)
             let mouse = NSEvent.mouseLocation
             let screen = self.resolvedScreen
-            let menuBarHeight = screen.frame.maxY - screen.visibleFrame.maxY
+            let menuBarHeight = max(screen.frame.maxY - screen.visibleFrame.maxY, screen.safeAreaInsets.top)
             let termWidth = self.terminalSize.width
             let termX = screen.frame.midX - termWidth / 2
-            let tabBarTop = screen.frame.maxY - menuBarHeight
-            let tabBarBottom = tabBarTop - 36
+            let terminalTop = screen.frame.maxY - menuBarHeight
+            let tabBarBottom = terminalTop - self.terminalSize.height
+            let tabBarTop = tabBarBottom + 36
 
             let inTabBar = mouse.y >= tabBarBottom && mouse.y <= tabBarTop
                     && mouse.x >= termX && mouse.x <= termX + termWidth

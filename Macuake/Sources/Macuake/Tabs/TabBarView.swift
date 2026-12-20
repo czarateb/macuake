@@ -4,6 +4,7 @@ import AppKit
 struct TabBarView: View {
     @ObservedObject var tabManager: TabManager
     @ObservedObject var windowController: WindowController
+    @ObservedObject private var themeStore = ThemeStore.shared
     @State private var showTabList = false
     @State private var tabsOverflow = false
     @State private var draggedTabID: String?
@@ -51,7 +52,8 @@ struct TabBarView: View {
                                 ))
                             }
                         }
-                        .padding(.leading, 4)
+                        // Extra inset: the bar sits in the panel's rounded bottom-left corner
+                        .padding(.leading, 12)
                         .background(GeometryReader { innerGeo in
                             Color.clear.onChange(of: tabManager.tabs.count) {
                                 tabsOverflow = innerGeo.size.width > outerGeo.size.width
@@ -83,7 +85,7 @@ struct TabBarView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                                .popover(isPresented: $showTabList, arrowEdge: .bottom) {
+                .popover(isPresented: $showTabList, arrowEdge: .top) {
                     TabListPopover(tabManager: tabManager, onDismiss: { showTabList = false })
                 }
             }
@@ -126,12 +128,24 @@ struct TabBarView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(.trailing, 8)
-                    }
-        .padding(.top, 4)
+            // Clear of the rounded bottom-right corner and its resize handle
+            .padding(.trailing, 16)
+        }
+        .padding(.bottom, 4)
         .frame(height: 36)
-        .background(Color.black.opacity(0.85))
-        .environment(\.colorScheme, .dark)
+        .background(
+            ZStack {
+                themeStore.current.backgroundColor
+                Color.black.opacity(themeStore.current.isLight ? 0.06 : 0.22)
+            }
+        )
+        .overlay(alignment: .top) {
+            // Hairline separating the terminal from the bar below it
+            Rectangle()
+                .fill(Color.primary.opacity(0.1))
+                .frame(height: 0.5)
+        }
+        .environment(\.colorScheme, themeStore.current.isLight ? .light : .dark)
         .contentShape(Rectangle())
     }
 

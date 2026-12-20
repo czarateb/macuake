@@ -70,7 +70,8 @@ final class GhosttyApp: @unchecked Sendable {
             os_log(.error, log: log, "ghostty_config_new returned nil")
             return
         }
-        ghostty_config_load_default_files(primaryConfig)
+        ThemeStore.writeThemeFileForSavedSelection()
+        loadConfigFiles(into: primaryConfig)
         ghostty_config_finalize(primaryConfig)
 
         let diagnosticCount = ghostty_config_diagnostics_count(primaryConfig)
@@ -264,7 +265,7 @@ final class GhosttyApp: @unchecked Sendable {
             os_log(.error, log: log, "reloadConfig: ghostty_config_new failed")
             return
         }
-        ghostty_config_load_default_files(newConfig)
+        loadConfigFiles(into: newConfig)
         ghostty_config_finalize(newConfig)
 
         let diagCount = ghostty_config_diagnostics_count(newConfig)
@@ -295,6 +296,16 @@ final class GhosttyApp: @unchecked Sendable {
     }
 
     // MARK: - Config management
+
+    /// Load the user's Ghostty config (fonts, padding, opacity…), then the built-in
+    /// theme file on top so the selected macuake theme's colors always win.
+    private func loadConfigFiles(into config: ghostty_config_t) {
+        ghostty_config_load_default_files(config)
+        let themePath = ThemeStore.themeFilePath
+        if FileManager.default.fileExists(atPath: themePath) {
+            themePath.withCString { ghostty_config_load_file(config, $0) }
+        }
+    }
 
     /// Path to the Ghostty config file.
     var configPath: String {

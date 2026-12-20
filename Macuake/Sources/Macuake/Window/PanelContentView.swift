@@ -5,6 +5,7 @@ import SwiftUI
 struct PanelContentView: View {
     @ObservedObject var tabManager: TabManager
     @ObservedObject var windowController: WindowController
+    @ObservedObject private var themeStore = ThemeStore.shared
 
     // Resize preview: shows outline during drag, applies on release
     @State private var dragStartSize: CGSize = .zero
@@ -37,10 +38,9 @@ struct PanelContentView: View {
 
     // MARK: - Terminal content (always full size — animation only clips)
 
+    /// Terminal area flush against the menu bar; tab bar + tools at the bottom edge.
     private var terminalContent: some View {
         VStack(spacing: 0) {
-            TabBarView(tabManager: tabManager, windowController: windowController)
-
             ZStack {
                 ForEach(tabManager.tabs) { tab in
                     Group {
@@ -65,7 +65,9 @@ struct PanelContentView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.black)
+            .background(themeStore.current.backgroundColor)
+
+            TabBarView(tabManager: tabManager, windowController: windowController)
         }
         .frame(width: currentWidth, height: windowController.terminalSize.height)
     }

@@ -73,7 +73,7 @@ struct HelpView: View {
                         .font(.system(size: 11))
                     }
 
-                    Text("Fonts, colors, keybindings, themes — all configured via Ghostty config.")
+                    Text("Colors come from the theme picked in Settings → Theme. The Ghostty config is optional, for fonts, padding, opacity and keybindings (its colors are overridden by the theme).")
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                 }
@@ -121,8 +121,8 @@ struct HelpView: View {
                             "macuake drops on the display where your cursor is. To pin to a specific monitor, use Settings → Display."
                         )
                         troubleshootRow(
-                            "Themes/fonts not loading",
-                            "Themes and fonts are configured in your Ghostty config file. Check that font names are correct and installed. Run 'ghostty +list-themes' to see available themes."
+                            "Fonts not loading",
+                            "Fonts are set in your Ghostty config (font-family). Check that the font name is correct and installed. Colors are chosen in Settings → Theme."
                         )
                         troubleshootRow(
                             "Reset all preferences",
@@ -158,8 +158,7 @@ struct HelpView: View {
     font-size = 14
     font-thicken = true
 
-    # Theme and colors
-    theme = deep
+    # Colors: pick a theme in Settings → Theme
     window-colorspace = display-p3
 
     # Shift+Arrow text selection in terminal viewport
