@@ -22,6 +22,13 @@ struct ThemePreset: Identifiable, Equatable {
 
     var backgroundColor: Color { Color(nsColor: NSColor(hex: background) ?? .black) }
     var foregroundColor: Color { Color(nsColor: NSColor(hex: foreground) ?? .white) }
+    /// ANSI blue (palette 4) — used as the accent for controls and links.
+    var accentColor: Color { ansi(4) }
+
+    /// ANSI palette color as a SwiftUI Color (1 = red, 2 = green, 4 = blue, …).
+    func ansi(_ index: Int) -> Color {
+        Color(nsColor: NSColor(hex: palette[index]) ?? .gray)
+    }
 
     /// Ghostty config lines for this theme. Explicit colors override any `theme =`
     /// set in the user's own Ghostty config.

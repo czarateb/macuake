@@ -14,7 +14,7 @@ struct HelpView: View {
                             .font(.title2.bold())
                         Text("Build \(build) · Powered by Ghostty")
                             .font(.system(size: 11))
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(.secondary)
                     }
                     Spacer()
                     HStack(spacing: 8) {
@@ -75,7 +75,7 @@ struct HelpView: View {
 
                     Text("Colors come from the theme picked in Settings → Theme. The Ghostty config is optional, for fonts, padding, opacity and keybindings (its colors are overridden by the theme).")
                         .font(.system(size: 11))
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(.secondary)
                 }
 
                 DisclosureGroup("Recommended Settings") {
@@ -83,12 +83,14 @@ struct HelpView: View {
                         ZStack(alignment: .topTrailing) {
                             Text(Self.ghosttyConfigSnippet)
                                 .font(.system(size: 10, design: .monospaced))
-                                .foregroundColor(.primary)
+                                .foregroundStyle(.primary)
                                 .textSelection(.enabled)
                                 .padding(8)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(Color.black.opacity(0.3))
-                                .cornerRadius(6)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .stroke(.secondary.opacity(0.4), lineWidth: 0.5)
+                                )
 
                             Button(action: {
                                 NSPasteboard.general.clearContents()
@@ -96,7 +98,7 @@ struct HelpView: View {
                             }) {
                                 Image(systemName: "doc.on.doc")
                                     .font(.system(size: 11))
-                                    .foregroundColor(.secondary)
+                                    .foregroundStyle(.secondary)
                                     .padding(6)
                             }
                             .buttonStyle(.plain)
@@ -136,8 +138,7 @@ struct HelpView: View {
             .padding(24)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(PageBackdrop())
-        .preferredColorScheme(.dark)
+        .themedPage()
     }
 
     private static let ghosttyConfigSnippet = """
@@ -185,11 +186,11 @@ struct HelpView: View {
         HStack {
             Text(label)
                 .font(.system(size: 12))
-                .foregroundColor(.primary)
+                .foregroundStyle(.primary)
             Spacer()
             Text(shortcut)
                 .font(.system(size: 11, design: .monospaced))
-                .foregroundColor(.secondary)
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -199,7 +200,7 @@ struct HelpView: View {
                 .font(.system(size: 12, weight: .medium))
             Text(fix)
                 .font(.system(size: 11))
-                .foregroundColor(.secondary)
+                .foregroundStyle(.secondary)
                 .multilineTextAlignment(.leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

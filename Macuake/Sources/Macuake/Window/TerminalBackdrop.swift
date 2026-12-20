@@ -34,16 +34,37 @@ struct TerminalBackdrop: View {
     }
 }
 
-/// Background for non-terminal tabs (Settings, Help): the standard window color,
-/// following the same opacity/blur settings as the terminal.
-struct PageBackdrop: View {
+/// Styles a non-terminal tab (Settings, Help) like the terminal: the theme's
+/// background at the current opacity (the blur comes from the TerminalBackdrop
+/// underneath), its foreground for text, its blue as accent, and its light/dark
+/// appearance. GroupBoxes lose their default fill.
+struct ThemedPage: ViewModifier {
     @ObservedObject var store: ThemeStore = .shared
 
-    var body: some View {
-        // The tab content area's TerminalBackdrop underneath already supplies the
-        // blur when enabled, so only the tint needs the opacity here.
-        Color(nsColor: .windowBackgroundColor)
-            .opacity(store.isTranslucent ? store.opacity : 1)
+    func body(content: Content) -> some View {
+        let theme = store.current
+        content
+            .foregroundStyle(theme.foregroundColor)
+            .tint(theme.accentColor)
+            .groupBoxStyle(UnfilledGroupBoxStyle())
+            .background(theme.backgroundColor.opacity(store.isTranslucent ? store.opacity : 1))
+            .environment(\.colorScheme, theme.isLight ? .light : .dark)
+    }
+}
+
+extension View {
+    func themedPage() -> some View { modifier(ThemedPage()) }
+}
+
+/// GroupBox without the system's tinted background: a headline title over the content.
+struct UnfilledGroupBoxStyle: GroupBoxStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            configuration.label
+                .font(.headline)
+            configuration.content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

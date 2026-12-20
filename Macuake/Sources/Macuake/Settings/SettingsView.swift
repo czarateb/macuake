@@ -145,26 +145,26 @@ struct SettingsView: View {
                                     switch result {
                                     case .ok:
                                         Image(systemName: "checkmark.circle.fill")
-                                            .foregroundColor(.green)
+                                            .foregroundStyle(themeStore.current.ansi(2))
                                         Text("Valid executable — applied.")
                                     case .notFound:
                                         Image(systemName: "xmark.circle.fill")
-                                            .foregroundColor(.red)
+                                            .foregroundStyle(themeStore.current.ansi(1))
                                         Text("File not found.")
                                     case .notExecutable:
                                         Image(systemName: "xmark.circle.fill")
-                                            .foregroundColor(.red)
+                                            .foregroundStyle(themeStore.current.ansi(1))
                                         Text("Not executable.")
                                     }
                                 }
                                 .font(.caption)
-                                .foregroundColor(.secondary)
+                                .foregroundStyle(.secondary)
                             }
                         }
 
                         Text("Changes apply to new tabs only.")
                             .font(.caption)
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(.secondary)
                     }
                     .padding(8)
                 }
@@ -225,7 +225,7 @@ struct SettingsView: View {
                         }
                         Text("Ctrl+Tab and ⌘1-9 are always available.")
                             .font(.caption)
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(.secondary)
                     }
                     .padding(8)
                 }
@@ -292,14 +292,14 @@ struct SettingsView: View {
                     Label("Quit macuake", systemImage: "power")
                 }
                 .buttonStyle(.plain)
-                .foregroundColor(.red)
+                .foregroundStyle(themeStore.current.ansi(1))
 
                 Divider()
                     .padding(.top, 8)
 
                 Text("macuake v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"))")
                     .font(.system(size: 11))
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
 
                 DisclosureGroup("Acknowledgements") {
                     VStack(alignment: .leading, spacing: 8) {
@@ -307,10 +307,10 @@ struct SettingsView: View {
                             .font(.caption.bold())
                         Text("Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors")
                             .font(.system(size: 10))
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(.secondary)
                         Text("MIT License — Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files, to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, subject to the above copyright notice and this permission notice being included in all copies or substantial portions of the Software.")
                             .font(.system(size: 10))
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(.secondary)
 
                         Divider()
 
@@ -318,21 +318,20 @@ struct SettingsView: View {
                             .font(.caption.bold())
                         Text("Copyright (c) Sindre Sorhus")
                             .font(.system(size: 10))
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(.secondary)
                         Text("MIT License")
                             .font(.system(size: 10))
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(.secondary)
                     }
                     .padding(8)
                 }
                 .font(.system(size: 11))
-                .foregroundColor(.secondary)
+                .foregroundStyle(.secondary)
             }
             .padding(24)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(PageBackdrop())
-        .preferredColorScheme(.dark)
+        .themedPage()
     }
 
     private func testAndApplyShell() {
