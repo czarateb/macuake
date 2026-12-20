@@ -34,6 +34,19 @@ struct TerminalBackdrop: View {
     }
 }
 
+/// Background for non-terminal tabs (Settings, Help): the standard window color,
+/// following the same opacity/blur settings as the terminal.
+struct PageBackdrop: View {
+    @ObservedObject var store: ThemeStore = .shared
+
+    var body: some View {
+        // The tab content area's TerminalBackdrop underneath already supplies the
+        // blur when enabled, so only the tint needs the opacity here.
+        Color(nsColor: .windowBackgroundColor)
+            .opacity(store.isTranslucent ? store.opacity : 1)
+    }
+}
+
 /// Behind-window blur (NSVisualEffectView). Always `.active`, since the panel is a
 /// non-activating window and would otherwise render the inactive (flat) material.
 struct VisualEffectBlur: NSViewRepresentable {

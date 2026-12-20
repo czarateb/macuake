@@ -331,7 +331,7 @@ struct SettingsView: View {
             .padding(24)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(PageBackdrop())
         .preferredColorScheme(.dark)
     }
 
