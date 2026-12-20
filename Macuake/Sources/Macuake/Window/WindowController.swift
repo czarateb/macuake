@@ -77,6 +77,8 @@ final class WindowController: ObservableObject {
         self.widthPercent = savedWidthPercent
         self.heightPercent = savedHeightPercent
 
+        tabManager.isPanelVisible = { [weak self] in self?.state == .visible }
+
         setupContentView()
         setupObservers()
         setupKeyMonitor()
@@ -475,6 +477,7 @@ final class WindowController: ObservableObject {
             }
 
             tabManager.focusTerminalInActiveTab()
+            tabManager.markActiveTabSeen()
         }
 
         NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
@@ -566,6 +569,12 @@ final class WindowController: ObservableObject {
 
     func openHelp() {
         tabManager.openHelp()
+        if state == .hidden { show() }
+    }
+
+    /// Bring a tab to the front (from a notification click).
+    func revealTab(id: String) {
+        tabManager.selectTab(id: id)
         if state == .hidden { show() }
     }
 }

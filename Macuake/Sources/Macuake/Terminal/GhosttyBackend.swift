@@ -347,7 +347,31 @@ final class GhosttyBackend: NSObject, TerminalBackend {
             return true
 
         case GHOSTTY_ACTION_RING_BELL:
-            return true // Suppress terminal bell
+            // No sound: macuake marks the tab as needing attention instead.
+            DispatchQueue.main.async { [weak self] in
+                self?.delegate?.terminalBell()
+            }
+            return true
+
+        case GHOSTTY_ACTION_COMMAND_FINISHED:
+            // Sent by shell integration (OSC 133) at the end of every command.
+            let finished = action.action.command_finished
+            let exitCode: Int? = finished.exit_code < 0 ? nil : Int(finished.exit_code)
+            let duration = TimeInterval(finished.duration) / 1_000_000_000
+            DispatchQueue.main.async { [weak self] in
+                self?.delegate?.terminalCommandFinished(exitCode: exitCode, duration: duration)
+            }
+            return true
+
+        case GHOSTTY_ACTION_DESKTOP_NOTIFICATION:
+            // OSC 9 / OSC 777 notifications sent by programs running in the terminal.
+            let note = action.action.desktop_notification
+            let title = note.title.map { String(cString: $0) } ?? ""
+            let body = note.body.map { String(cString: $0) } ?? ""
+            DispatchQueue.main.async { [weak self] in
+                self?.delegate?.terminalDesktopNotification(title: title, body: body)
+            }
+            return true
 
         // Split pane actions — delegate to PaneManager via TerminalInstance
         case GHOSTTY_ACTION_NEW_SPLIT:

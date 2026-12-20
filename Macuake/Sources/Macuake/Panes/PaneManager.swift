@@ -19,6 +19,8 @@ final class PaneManager: ObservableObject {
     var onFocusedTitleChange: ((String) -> Void)?
     /// Called when the focused pane's directory changes.
     var onFocusedDirectoryChange: ((String) -> Void)?
+    /// Called for activity in any pane (focused or not): command finished, bell, notification.
+    var onActivity: ((TerminalActivity) -> Void)?
     /// Called when the last pane is closed.
     var onLastPaneClosed: (() -> Void)?
 
@@ -175,6 +177,21 @@ final class PaneManager: ObservableObject {
                     self.onFocusedDirectoryChange?(dir)
                 }
             }
+        }
+
+        instance.onCommandFinished = { [weak self, weak instance] exitCode, duration in
+            Task { @MainActor in
+                let command = instance?.lastCommand ?? ""
+                self?.onActivity?(.commandFinished(command: command, exitCode: exitCode, duration: duration))
+            }
+        }
+
+        instance.onBell = { [weak self] in
+            Task { @MainActor in self?.onActivity?(.bell) }
+        }
+
+        instance.onDesktopNotification = { [weak self] title, body in
+            Task { @MainActor in self?.onActivity?(.notification(title: title, body: body)) }
         }
 
         instance.onProcessTerminated = { [weak self] in

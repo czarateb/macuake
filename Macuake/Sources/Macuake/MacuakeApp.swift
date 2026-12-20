@@ -57,6 +57,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         DockIconPolicy.apply()
         GhosttyApp.shared.initialize()
+        ActivityNotifier.shared.onOpenTab = { [weak self] tabID in
+            self?.windowController.revealTab(id: tabID)
+        }
+        ActivityNotifier.shared.activate()
         setupStatusItem()
         setupHotkey()
     }

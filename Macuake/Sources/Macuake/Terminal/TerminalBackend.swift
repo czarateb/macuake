@@ -53,6 +53,10 @@ protocol TerminalBackendDelegate: AnyObject {
     func terminalRequestedResizeSplit(direction: UInt32, amount: UInt16)
     func terminalRequestedEqualizeSplits()
     func terminalRequestedToggleSplitZoom()
+    // Activity (shell integration / escape sequences)
+    func terminalCommandFinished(exitCode: Int?, duration: TimeInterval)
+    func terminalBell()
+    func terminalDesktopNotification(title: String, body: String)
 }
 
 extension TerminalBackendDelegate {
@@ -62,6 +66,9 @@ extension TerminalBackendDelegate {
     func terminalRequestedResizeSplit(direction: UInt32, amount: UInt16) {}
     func terminalRequestedEqualizeSplits() {}
     func terminalRequestedToggleSplitZoom() {}
+    func terminalCommandFinished(exitCode: Int?, duration: TimeInterval) {}
+    func terminalBell() {}
+    func terminalDesktopNotification(title: String, body: String) {}
 }
 
 extension TerminalBackend {

@@ -16,6 +16,8 @@ struct SettingsView: View {
     @AppStorage("restoreTabsOnLaunch") private var restoreTabsOnLaunch: Bool = true
     @AppStorage("disableAnimation") private var disableAnimation: Bool = false
     @AppStorage("showDockIcon") private var showDockIcon: Bool = false
+    @AppStorage(ActivityPolicy.notifyKey) private var notifyOnCommandFinish: Bool = true
+    @AppStorage(ActivityPolicy.thresholdKey) private var notifyThreshold: Double = ActivityPolicy.defaultThreshold
     @AppStorage("shellPath") private var shellPath: String = ""
     @State private var customShellPath: String = ""
     @State private var isCustomShell: Bool = false
@@ -160,6 +162,20 @@ struct SettingsView: View {
             Toggle("Restore tabs on launch", isOn: $restoreTabsOnLaunch)
             Toggle("Confirm before quitting", isOn: $confirmOnQuit)
             Toggle("Disable animation", isOn: $disableAnimation)
+            Toggle("Notify when long commands finish", isOn: $notifyOnCommandFinish)
+                .help("Only for commands in a hidden panel or a background tab")
+                .onChange(of: notifyOnCommandFinish) {
+                    if notifyOnCommandFinish { ActivityNotifier.shared.requestAuthorization() }
+                }
+            Picker("Longer than", selection: $notifyThreshold) {
+                Text("5 seconds").tag(5.0)
+                Text("10 seconds").tag(10.0)
+                Text("30 seconds").tag(30.0)
+                Text("1 minute").tag(60.0)
+            }
+            .pickerStyle(.menu)
+            .fixedSize()
+            .disabled(!notifyOnCommandFinish)
             Toggle("Show icon in Dock", isOn: $showDockIcon)
                 .onChange(of: showDockIcon) {
                     windowController.applyDockIconPolicy()

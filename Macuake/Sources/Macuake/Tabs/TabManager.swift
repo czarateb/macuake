@@ -9,6 +9,8 @@ struct Tab: Identifiable {
     var customTitle: String?
     /// Focused pane's working directory, reported by shell integration (OSC 7).
     var directory: String = ""
+    /// Unseen activity (finished command, bell…) shown as a dot in the tab bar.
+    var activity: TabActivity?
 
     enum TabKind {
         case terminal
@@ -53,7 +55,9 @@ struct Tab: Identifiable {
 @MainActor
 final class TabManager: ObservableObject {
     @Published var tabs: [Tab] = []
-    @Published var activeTabIndex: Int = 0
+    @Published var activeTabIndex: Int = 0 {
+        didSet { markActiveTabSeen() }
+    }
     @Published var hoveredTabIndex: Int? = nil
     @Published var editingTabID: String? = nil
 
@@ -70,6 +74,10 @@ final class TabManager: ObservableObject {
     @AppStorage(ThemeStore.opacityKey) private var savedOpacity: Double = 1.0
 
     private var splitObserver: Any?
+
+    /// Whether the panel is on screen. Set by WindowController; activity in the
+    /// active tab only counts as "seen" while the panel is visible.
+    var isPanelVisible: () -> Bool = { true }
 
     init() {
         theme.backgroundOpacity = savedOpacity
@@ -104,6 +112,10 @@ final class TabManager: ObservableObject {
         tab.paneManager?.onFocusedDirectoryChange = { [weak self] dir in
             guard let self, let i = self.tabs.firstIndex(where: { $0.id == tabID }) else { return }
             self.tabs[i].directory = dir
+        }
+
+        tab.paneManager?.onActivity = { [weak self] event in
+            self?.handleActivity(event, inTab: tabID)
         }
 
         tab.paneManager?.onLastPaneClosed = { [weak self] in
@@ -151,6 +163,43 @@ final class TabManager: ObservableObject {
     func renameTab(id: String, name: String?) {
         guard let index = tabs.firstIndex(where: { $0.id == id }) else { return }
         tabs[index].customTitle = (name?.isEmpty ?? true) ? nil : name
+    }
+
+    // MARK: - Activity
+
+    func handleActivity(_ event: TerminalActivity, inTab tabID: String) {
+        guard let index = tabs.firstIndex(where: { $0.id == tabID }) else { return }
+        let defaults = UserDefaults.standard
+        let notifyEnabled = defaults.object(forKey: ActivityPolicy.notifyKey) as? Bool ?? true
+        let threshold = defaults.object(forKey: ActivityPolicy.thresholdKey) as? Double
+            ?? ActivityPolicy.defaultThreshold
+        let decision = ActivityPolicy.decide(
+            event,
+            tabName: tabs[index].tabBarTitle,
+            onScreen: isPanelVisible() && index == activeTabIndex,
+            notifyEnabled: notifyEnabled,
+            threshold: threshold
+        )
+        if let badge = decision.badge,
+           badge.priority >= (tabs[index].activity?.priority ?? -1) {
+            tabs[index].activity = badge
+        }
+        if let note = decision.notification {
+            ActivityNotifier.shared.post(title: note.title, body: note.body, tabID: tabID)
+        }
+    }
+
+    /// Clear the activity dot of the active tab once the user can see it.
+    func markActiveTabSeen() {
+        guard isPanelVisible(), activeTabIndex >= 0, activeTabIndex < tabs.count,
+              tabs[activeTabIndex].activity != nil else { return }
+        tabs[activeTabIndex].activity = nil
+    }
+
+    /// Select a tab by ID (used when a notification is clicked).
+    func selectTab(id: String) {
+        guard let index = tabs.firstIndex(where: { $0.id == id }) else { return }
+        selectTab(at: index)
     }
 
     // MARK: - Split Panes

@@ -23,6 +23,7 @@ struct TabBarView: View {
                                     kind: tab.kind,
                                     isActive: index == tabManager.activeTabIndex,
                                     hasCustomTitle: tab.customTitle != nil,
+                                    activity: tab.activity,
                                     isEditing: Binding(
                                         get: { tabManager.editingTabID == tab.id },
                                         set: { editing in
@@ -169,12 +170,11 @@ func terminalTabTitle(_ raw: String, directory: String, home: String = NSHomeDir
     let title = raw.trimmingCharacters(in: .whitespacesAndNewlines)
     let folder = tabFolderName(directory, home: home)
 
-    if title.hasPrefix("/") || title.hasPrefix("~") || title.hasPrefix("…") {
+    if isPathTitle(title) {
         return tabFolderName(title, home: home) ?? title
     }
 
-    let shells: Set<String> = ["zsh", "bash", "fish", "sh", "nu", "elvish", "-zsh", "-bash", "-fish", "-sh"]
-    if title.isEmpty || shells.contains(title) {
+    if !isCommandTitle(title) {
         return folder ?? (title.isEmpty ? "zsh" : title)
     }
 
@@ -182,6 +182,19 @@ func terminalTabTitle(_ raw: String, directory: String, home: String = NSHomeDir
     let command = title.count > maxLength ? String(title.prefix(maxLength - 1)) + "…" : title
     guard let folder else { return command }
     return "\(command) · \(folder)"
+}
+
+/// True when a terminal title is a prompt path ("~/src", "/tmp", "…/a/b").
+func isPathTitle(_ title: String) -> Bool {
+    title.hasPrefix("/") || title.hasPrefix("~") || title.hasPrefix("…")
+}
+
+/// True when a terminal title is a running command line rather than a prompt
+/// path or a bare shell name.
+func isCommandTitle(_ raw: String) -> Bool {
+    let title = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    let shells: Set<String> = ["zsh", "bash", "fish", "sh", "nu", "elvish", "-zsh", "-bash", "-fish", "-sh"]
+    return !title.isEmpty && !isPathTitle(title) && !shells.contains(title)
 }
 
 /// Last path component for display; "~" for the home directory. Accepts plain
@@ -202,6 +215,38 @@ func tabShortTitle(_ title: String) -> String {
     return components.last.map(String.init) ?? title
 }
 
+/// Unseen-activity marker: green = command succeeded, red = failed,
+/// yellow = the terminal asked for attention (bell / notification).
+struct ActivityDot: View {
+    let activity: TabActivity
+    @ObservedObject private var themeStore = ThemeStore.shared
+
+    private var color: Color {
+        let theme = themeStore.current
+        switch activity {
+        case .succeeded: return theme.ansi(2)
+        case .failed: return theme.ansi(1)
+        case .attention: return theme.ansi(3)
+        }
+    }
+
+    private var label: String {
+        switch activity {
+        case .succeeded: return "Command finished"
+        case .failed: return "Command failed"
+        case .attention: return "Needs attention"
+        }
+    }
+
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: 6, height: 6)
+            .help(label)
+            .accessibilityLabel(label)
+    }
+}
+
 struct TabItemView: View {
     let tabID: String
     let index: Int
@@ -209,6 +254,7 @@ struct TabItemView: View {
     let kind: Tab.TabKind
     let isActive: Bool
     let hasCustomTitle: Bool
+    var activity: TabActivity? = nil
     @Binding var isEditing: Bool
     let onSelect: () -> Void
     let onClose: () -> Void
@@ -231,6 +277,10 @@ struct TabItemView: View {
         HStack(spacing: 4) {
             // Clickable content area (icon + text + badge)
             HStack(spacing: 4) {
+                if let activity {
+                    ActivityDot(activity: activity)
+                }
+
                 if let icon {
                     Image(systemName: icon)
                         .font(.system(size: 10))

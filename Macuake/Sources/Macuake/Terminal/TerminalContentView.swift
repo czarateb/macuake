@@ -87,8 +87,13 @@ final class TerminalInstance: NSObject, TerminalBackendDelegate {
     var onProcessTerminated: (() -> Void)?
     var onResizeSplit: ((CGFloat) -> Void)?
     var onEqualizeSplits: (() -> Void)?
+    var onCommandFinished: ((Int?, TimeInterval) -> Void)?
+    var onBell: (() -> Void)?
+    var onDesktopNotification: ((String, String) -> Void)?
     private(set) var currentTitle: String = "zsh"
     private(set) var currentDirectory: String = ""
+    /// Last command line seen in the title (shell integration sets it while a command runs).
+    private(set) var lastCommand: String = ""
     private var isTerminated = false
 
     init(backendType: BackendType = .current) {
@@ -134,6 +139,7 @@ final class TerminalInstance: NSObject, TerminalBackendDelegate {
 
     func terminalTitleChanged(_ title: String) {
         currentTitle = title
+        if isCommandTitle(title) { lastCommand = title }
         onTitleChange?(title)
     }
 
@@ -156,5 +162,17 @@ final class TerminalInstance: NSObject, TerminalBackendDelegate {
 
     func terminalRequestedEqualizeSplits() {
         onEqualizeSplits?()
+    }
+
+    func terminalCommandFinished(exitCode: Int?, duration: TimeInterval) {
+        onCommandFinished?(exitCode, duration)
+    }
+
+    func terminalBell() {
+        onBell?()
+    }
+
+    func terminalDesktopNotification(title: String, body: String) {
+        onDesktopNotification?(title, body)
     }
 }
