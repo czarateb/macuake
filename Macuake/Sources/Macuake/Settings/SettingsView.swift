@@ -154,7 +154,7 @@ struct SettingsView: View {
                     }
                 }
                 .labelsHidden()
-                .pickerStyle(.segmented)
+                .pickerStyle(.menu)
                 .fixedSize()
 
                 Text(themeStore.typingEffect.summary)
