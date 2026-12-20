@@ -22,6 +22,14 @@ sin API por socket, sin paneles de vista previa y sin auto-actualizaciones (Spar
 - **Transparencia** — opacidad del fondo (30–100 %) y desenfoque opcional de lo que hay detrás.
 - **Configuración de Ghostty opcional** — fuentes, padding, opacidad y atajos desde
   `~/.config/ghostty/config`. Sus colores quedan anulados por el tema elegido.
+- **Avisos de actividad** — un punto en las pestañas de fondo: verde si un comando terminó bien,
+  rojo si falló, amarillo si la terminal pidió atención (campana). Los comandos largos (umbral en
+  Ajustes) envían una notificación de macOS si el panel está oculto o la pestaña en segundo plano;
+  al pulsarla se abre esa pestaña.
+- **Carpetas favoritas** — botón ☆ o `⌘⇧O` para abrir una pestaña en una de ellas.
+- **Sesiones completas** — al reabrir recupera las pestañas con sus nombres, sus divisiones y la
+  carpeta de cada panel.
+- **Integración con Finder** — `⌘⇧F` o clic derecho en una carpeta → Servicios → *New macuake Tab Here*.
 - **Multi-pantalla** — sigue al cursor entre monitores, respeta el notch.
 - **Fijar (pin)** — evita que se oculte al perder el foco.
 
@@ -58,6 +66,9 @@ La primera vez, `dev-run.sh` inicializa el submódulo `vendor/ghostty` y descarg
 | `⌘]` / `⌘[` | Panel siguiente / anterior |
 | `⌘F` / `⌘G` / `⌘⇧G` | Buscar / siguiente / anterior |
 | `⌘⇧P` | Fijar (pin) |
+| `⌘↩` | Ocupar toda la pantalla / volver al tamaño normal |
+| `⌘⇧O` | Carpetas favoritas (luego `1`–`9`) |
+| `⌘⇧F` | Nueva pestaña en la carpeta de la ventana de Finder |
 | `⌘,` | Ajustes |
 
 ## Arquitectura

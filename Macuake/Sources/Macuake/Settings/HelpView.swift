@@ -33,6 +33,7 @@ struct HelpView: View {
                         shortcutRow("Toggle terminal", "⌥ Space")
                         shortcutRow("Hide on click outside", "auto (unpin to enable)")
                         shortcutRow("Pin / Unpin", "⌘ ⇧ P")
+                        shortcutRow("Fill the screen / restore", "⌘ ↩")
                     }
 
                     helpSection("Tabs") {
@@ -42,6 +43,8 @@ struct HelpView: View {
                         shortcutRow("Next / Previous tab", "⌘ ⇧ ]  /  ⌘ ⇧ [  (configurable in Settings)")
                         shortcutRow("Go to tab 1–9", "⌘ 1 – ⌘ 9")
                         shortcutRow("Rename tab", "Double-click title")
+                        shortcutRow("Favorite folders", "⌘ ⇧ O  (then 1–9)")
+                        shortcutRow("New tab in Finder's folder", "⌘ ⇧ F")
                     }
 
                     helpSection("Split Panes") {
