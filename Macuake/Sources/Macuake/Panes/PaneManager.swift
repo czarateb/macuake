@@ -62,9 +62,9 @@ final class PaneManager: ObservableObject {
     // MARK: - Split (native Ghostty surfaces)
 
     @discardableResult
-    func splitPane(id: String, axis: Axis, ratio: CGFloat = 0.5) -> Bool {
+    func splitPane(id: String, axis: Axis, ratio: CGFloat = 0.5, workingDirectory: String? = nil) -> Bool {
         guard let sourceBackend = rootPane.backend(for: id),
-              let newBackend = sourceBackend.createSplitBackend() else {
+              let newBackend = sourceBackend.createSplitBackend(workingDirectory: workingDirectory) else {
             os_log(.error, "Failed to create split surface")
             return false
         }
@@ -82,6 +82,41 @@ final class PaneManager: ObservableObject {
     @discardableResult
     func splitFocusedPane(axis: Axis, ratio: CGFloat = 0.5) -> Bool {
         splitPane(id: focusedPaneID, axis: axis, ratio: ratio)
+    }
+
+    // MARK: - Session layout
+
+    /// Split structure and per-pane directories, for saving the session.
+    var layout: PaneLayout {
+        func build(_ node: PaneNode) -> PaneLayout {
+            switch node {
+            case .leaf(let id, _):
+                let dir = FavoritesStore.normalize(instances[id]?.currentDirectory ?? "")
+                return .leaf(directory: dir)
+            case .split(_, let axis, let first, let second, let ratio):
+                return .split(vertical: axis == .vertical, ratio: Double(ratio),
+                              first: build(first), second: build(second))
+            }
+        }
+        return build(rootPane)
+    }
+
+    /// Recreate a saved layout. Call on a fresh manager whose single pane was
+    /// started in `layout.firstDirectory`.
+    func restore(_ layout: PaneLayout) {
+        let rootID = focusedPaneID
+        func apply(_ node: PaneLayout, to paneID: String) {
+            guard case let .split(vertical, ratio, first, second) = node else { return }
+            let dir = second.firstDirectory
+            guard splitPane(id: paneID, axis: vertical ? .vertical : .horizontal,
+                            ratio: CGFloat(min(max(ratio, 0.1), 0.9)),
+                            workingDirectory: dir.isEmpty ? nil : dir) else { return }
+            let newPaneID = focusedPaneID
+            apply(first, to: paneID)
+            apply(second, to: newPaneID)
+        }
+        apply(layout, to: rootID)
+        focusedPaneID = rootID
     }
 
     // MARK: - Close

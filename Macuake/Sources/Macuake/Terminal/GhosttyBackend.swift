@@ -50,7 +50,7 @@ final class GhosttyBackend: NSObject, TerminalBackend {
     // MARK: - Split surface creation
 
     /// Create a new GhosttyBackend for a split pane, inheriting config from this surface.
-    func createSplitSurface() -> GhosttyBackend? {
+    func createSplitSurface(workingDirectory: String? = nil) -> GhosttyBackend? {
         guard let surface, let app = GhosttyApp.shared.app else { return nil }
 
         let newBackend = GhosttyBackend()
@@ -71,7 +71,15 @@ final class GhosttyBackend: NSObject, TerminalBackend {
             ?? NSScreen.main?.backingScaleFactor ?? 2.0
         config.scale_factor = Double(scale)
 
-        newBackend.surface = ghostty_surface_new(app, &config)
+        // Restored splits start in their saved directory instead of the inherited one.
+        if let workingDirectory {
+            workingDirectory.withCString { ptr in
+                config.working_directory = ptr
+                newBackend.surface = ghostty_surface_new(app, &config)
+            }
+        } else {
+            newBackend.surface = ghostty_surface_new(app, &config)
+        }
         guard newBackend.surface != nil else {
             os_log(.error, log: log, "Failed to create split surface")
             retained.release()
@@ -86,8 +94,8 @@ final class GhosttyBackend: NSObject, TerminalBackend {
         return newBackend
     }
 
-    func createSplitBackend() -> TerminalBackend? {
-        if let split = createSplitSurface() {
+    func createSplitBackend(workingDirectory: String?) -> TerminalBackend? {
+        if let split = createSplitSurface(workingDirectory: workingDirectory) {
             return split
         }
         #if DEBUG

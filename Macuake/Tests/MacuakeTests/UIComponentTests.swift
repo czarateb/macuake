@@ -1131,6 +1131,7 @@ struct TabStatePersistenceTests {
         UserDefaults.standard.removeObject(forKey: Self.tabDirsKey)
         UserDefaults.standard.removeObject(forKey: Self.activeIndexKey)
         UserDefaults.standard.removeObject(forKey: Self.restoreKey)
+        UserDefaults.standard.removeObject(forKey: TabManager.savedSessionKey)
     }
 
     // MARK: - saveTabState

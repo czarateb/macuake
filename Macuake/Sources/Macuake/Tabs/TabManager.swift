@@ -311,31 +311,56 @@ final class TabManager: ObservableObject {
     // MARK: - Tab State Persistence
 
     private static let savedTabsKey = "savedTabDirectories"
+    static let savedSessionKey = "savedTabSessions"
     private static let savedActiveIndexKey = "savedActiveTabIndex"
 
-    /// Save current tab working directories to UserDefaults.
+    /// Save the session: per terminal tab its custom name and split layout
+    /// (with each pane's directory). Also keeps the plain directory list.
     func saveTabState() {
-        let dirs = tabs.compactMap { tab -> String? in
-            guard tab.kind == .terminal else { return nil }
+        let terminalTabs = tabs.filter { $0.kind == .terminal }
+        let dirs = terminalTabs.map { tab -> String in
             let dir = tab.paneManager?.currentDirectory ?? ""
             return dir.isEmpty ? "~" : dir
         }
-        UserDefaults.standard.set(dirs, forKey: Self.savedTabsKey)
-        UserDefaults.standard.set(activeTabIndex, forKey: Self.savedActiveIndexKey)
+        let sessions = terminalTabs.compactMap { tab -> SavedTab? in
+            guard let pm = tab.paneManager else { return nil }
+            return SavedTab(customTitle: tab.customTitle, layout: pm.layout)
+        }
+        let defaults = UserDefaults.standard
+        defaults.set(dirs, forKey: Self.savedTabsKey)
+        defaults.set(try? JSONEncoder().encode(sessions), forKey: Self.savedSessionKey)
+        // Index among terminal tabs (settings/help aren't restored).
+        let active = activeTab.flatMap { a in terminalTabs.firstIndex { $0.id == a.id } } ?? 0
+        defaults.set(active, forKey: Self.savedActiveIndexKey)
     }
 
     /// Restore tabs from saved state or create a default tab.
     private func restoreTabsOrDefault() {
-        guard UserDefaults.standard.bool(forKey: "restoreTabsOnLaunch"),
-              let dirs = UserDefaults.standard.stringArray(forKey: Self.savedTabsKey),
-              !dirs.isEmpty else {
+        let defaults = UserDefaults.standard
+        // The Settings toggle defaults to on, so an unset key means "restore".
+        let restore = defaults.object(forKey: "restoreTabsOnLaunch") as? Bool ?? true
+        guard restore else {
             addTab()
             return
         }
 
-        for dir in dirs {
-            let resolved = dir == "~" ? nil : dir
-            addTab(in: resolved)
+        if let data = defaults.data(forKey: Self.savedSessionKey),
+           let sessions = try? JSONDecoder().decode([SavedTab].self, from: data),
+           !sessions.isEmpty {
+            for saved in sessions {
+                let dir = saved.layout.firstDirectory
+                addTab(in: dir.isEmpty || dir == "~" ? nil : dir)
+                let index = tabs.count - 1
+                tabs[index].customTitle = saved.customTitle
+                tabs[index].paneManager?.restore(saved.layout)
+            }
+        } else if let dirs = defaults.stringArray(forKey: Self.savedTabsKey), !dirs.isEmpty {
+            for dir in dirs {
+                addTab(in: dir == "~" ? nil : dir)
+            }
+        } else {
+            addTab()
+            return
         }
 
         let savedIndex = UserDefaults.standard.integer(forKey: Self.savedActiveIndexKey)

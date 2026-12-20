@@ -32,14 +32,16 @@ protocol TerminalBackend: AnyObject {
     func readBuffer(lineCount: Int) -> TerminalBufferSnapshot
 
     // Split
-    func createSplitBackend() -> TerminalBackend?
+    /// New backend for a split. `workingDirectory` overrides the inherited cwd.
+    func createSplitBackend(workingDirectory: String?) -> TerminalBackend?
 
     // Delegate
     var delegate: TerminalBackendDelegate? { get set }
 }
 
 extension TerminalBackend {
-    func createSplitBackend() -> TerminalBackend? { nil }
+    func createSplitBackend(workingDirectory: String?) -> TerminalBackend? { nil }
+    func createSplitBackend() -> TerminalBackend? { createSplitBackend(workingDirectory: nil) }
 }
 
 protocol TerminalBackendDelegate: AnyObject {

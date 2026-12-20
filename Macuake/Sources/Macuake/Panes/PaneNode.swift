@@ -154,3 +154,32 @@ func removeNode(_ node: PaneNode, targetID: String) -> PaneNode? {
         return node
     }
 }
+
+// MARK: - Saved layout
+
+/// Codable snapshot of a pane tree: split structure plus each pane's directory.
+indirect enum PaneLayout: Codable, Equatable {
+    case leaf(directory: String)
+    case split(vertical: Bool, ratio: Double, first: PaneLayout, second: PaneLayout)
+
+    /// Directory of the first (top/left-most) pane; "" if unknown.
+    var firstDirectory: String {
+        switch self {
+        case .leaf(let directory): return directory
+        case .split(_, _, let first, _): return first.firstDirectory
+        }
+    }
+
+    var paneCount: Int {
+        switch self {
+        case .leaf: return 1
+        case .split(_, _, let first, let second): return first.paneCount + second.paneCount
+        }
+    }
+}
+
+/// One terminal tab in a saved session.
+struct SavedTab: Codable, Equatable {
+    var customTitle: String?
+    var layout: PaneLayout
+}

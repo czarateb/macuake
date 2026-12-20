@@ -15,7 +15,7 @@ final class FavoritesStore: ObservableObject {
     }
 
     /// Plain path for a directory reported by the shell (it may be a file:// URL).
-    static func normalize(_ path: String) -> String {
+    nonisolated static func normalize(_ path: String) -> String {
         var p = path.trimmingCharacters(in: .whitespacesAndNewlines)
         if p.hasPrefix("file://"), let url = URL(string: p) { p = url.path }
         while p.count > 1 && p.hasSuffix("/") { p.removeLast() }
