@@ -64,7 +64,7 @@ codesign --force --sign - --entitlements "$ENTITLEMENTS" "$APP"
 if [ $LAUNCH -eq 1 ]; then
     echo "==> Restarting app..."
     # Only kill this build, not an installed official Macuake.app
-    pkill -f "$APP/Contents/MacOS/Macuake" 2>/dev/null || true
+    pkill -f "^$APP/Contents/MacOS/Macuake" 2>/dev/null || true
     sleep 0.5
     open "$APP"
     echo "Running. Toggle with Option+Space (menu bar icon: terminal)."

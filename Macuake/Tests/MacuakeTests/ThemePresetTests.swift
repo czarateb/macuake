@@ -46,6 +46,33 @@ struct ThemePresetTests {
         #expect(paletteLines.count == 16)
     }
 
+    @Test func ghosttyConfig_includesBackgroundOpacity() {
+        let preset = ThemePreset.preset(id: "nord")
+        #expect(preset.ghosttyConfig.contains("background-opacity = 1.00"))
+        #expect(preset.ghosttyConfig(opacity: 0.8).contains("background-opacity = 0.80"))
+    }
+
+    @MainActor
+    @Test func themeStore_setOpacity_clampsAndPersists() {
+        let store = ThemeStore.shared
+        let original = store.opacity
+        defer { store.setOpacity(original) }
+
+        store.setOpacity(0.1)
+        #expect(store.opacity == ThemeStore.opacityRange.lowerBound)
+        #expect(ThemeStore.savedOpacity == ThemeStore.opacityRange.lowerBound)
+        #expect(store.isTranslucent)
+
+        store.setOpacity(5)
+        #expect(store.opacity == 1.0)
+        #expect(!store.isTranslucent)
+
+        // Uncommitted (live drag) changes don't persist
+        store.setOpacity(0.6, commit: false)
+        #expect(store.opacity == 0.6)
+        #expect(ThemeStore.savedOpacity == 1.0)
+    }
+
     @Test func isLight_detectsLightAndDarkBackgrounds() {
         #expect(ThemePreset.preset(id: "solarized-light").isLight)
         #expect(!ThemePreset.preset(id: "dracula").isLight)

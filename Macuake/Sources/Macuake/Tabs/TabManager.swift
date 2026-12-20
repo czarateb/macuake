@@ -57,7 +57,7 @@ final class TabManager: ObservableObject {
 
     var theme: TerminalTheme = .default
 
-    @AppStorage("terminalOpacity") private var savedOpacity: Double = 0.95
+    @AppStorage(ThemeStore.opacityKey) private var savedOpacity: Double = 1.0
 
     private var splitObserver: Any?
 
@@ -77,7 +77,8 @@ final class TabManager: ObservableObject {
     func setOpacity(_ value: Double) {
         let clamped = min(max(value, 0.3), 1.0)
         theme.backgroundOpacity = clamped
-        savedOpacity = clamped
+        // ThemeStore persists the value (same defaults key) and pushes it to Ghostty
+        ThemeStore.shared.setOpacity(clamped)
         objectWillChange.send()
     }
 

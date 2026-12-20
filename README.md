@@ -16,6 +16,7 @@ sin API por socket, sin paneles de vista previa y sin auto-actualizaciones (Spar
   inferior: la terminal empieza justo bajo la barra de menús.
 - **Temas integrados** — 13 paletas clásicas (Catppuccin, Dracula, Tokyo Night, One Dark, Nord, Gruvbox,
   Solarized, Monokai, Ubuntu, Homebrew…) elegibles en Ajustes → Theme, sin editar archivos.
+- **Transparencia** — opacidad del fondo (30–100 %) y desenfoque opcional de lo que hay detrás.
 - **Configuración de Ghostty opcional** — fuentes, padding, opacidad y atajos desde
   `~/.config/ghostty/config`. Sus colores quedan anulados por el tema elegido.
 - **Multi-pantalla** — sigue al cursor entre monitores, respeta el notch.

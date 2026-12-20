@@ -281,7 +281,9 @@ final class GhosttyApp: @unchecked Sendable {
         ghostty_app_update_config(app, newConfig)
 
         // Update each surface with its own config clone and refresh
+        let translucent = ThemeStore.savedOpacity < 1.0
         for backend in activeBackends.values {
+            backend.setTranslucent(translucent)
             guard let surface = backend.surface else { continue }
             if let cloned = ghostty_config_clone(newConfig) {
                 ghostty_surface_update_config(surface, cloned)

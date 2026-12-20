@@ -34,6 +34,7 @@ final class GhosttyBackend: NSObject, TerminalBackend {
         containerView.addSubview(surfaceView)
 
         surfaceView.backend = self
+        setTranslucent(ThemeStore.savedOpacity < 1.0)
         GhosttyApp.shared.initialize()
         GhosttyApp.shared.registerBackend(self)
     }
@@ -181,6 +182,15 @@ final class GhosttyBackend: NSObject, TerminalBackend {
     }
 
     // MARK: - Styling (managed by Ghostty config)
+
+    /// Opaque (default): solid black behind the Metal layer so no stray transparent
+    /// pixels show through. Translucent: clear, so Ghostty's `background-opacity`
+    /// actually reveals the blur/desktop behind the terminal.
+    func setTranslucent(_ translucent: Bool) {
+        containerView.layer?.isOpaque = !translucent
+        containerView.layer?.backgroundColor = translucent ? NSColor.clear.cgColor : NSColor.black.cgColor
+        surfaceView.isOpaqueSurface = !translucent
+    }
 
     func applyFont(_ font: NSFont) {
         // Ghostty manages fonts via ~/.config/ghostty/config

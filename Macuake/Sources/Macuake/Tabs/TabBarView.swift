@@ -67,7 +67,9 @@ struct TabBarView: View {
                         Color.clear
                             .frame(maxWidth: .infinity)
                     }
-                    .frame(minWidth: outerGeo.size.width, alignment: .leading)
+                    // Fill the bar's height so tabs center vertically (GeometryReader
+                    // would otherwise pin its content to the top edge).
+                    .frame(minWidth: outerGeo.size.width, minHeight: outerGeo.size.height, alignment: .leading)
                 }
             }
             .overlay(DoubleClickCatcher { [weak tabManager] in
@@ -75,69 +77,52 @@ struct TabBarView: View {
                 tabManager.addTab()
             })
 
-            // Tab list button — visible when tabs overflow
-            if tabsOverflow {
-                Button(action: { showTabList.toggle() }) {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(.secondary)
-                        .frame(width: 24, height: 24)
-                        .contentShape(Rectangle())
+            // Toolbar: identical 26×26 hit boxes and one icon size so the glyphs line up
+            HStack(spacing: 2) {
+                // Tab list button — visible when tabs overflow
+                if tabsOverflow {
+                    Button(action: { showTabList.toggle() }) {
+                        ToolbarIcon(systemName: "chevron.down")
+                    }
+                    .buttonStyle(.plain)
+                    .help("All tabs")
+                    .popover(isPresented: $showTabList, arrowEdge: .top) {
+                        TabListPopover(tabManager: tabManager, onDismiss: { showTabList = false })
+                    }
+                }
+
+                Button(action: { windowController.isPinned.toggle() }) {
+                    ToolbarIcon(
+                        systemName: windowController.isPinned ? "pin.fill" : "pin",
+                        tint: windowController.isPinned ? .yellow.opacity(0.9) : nil,
+                        isOn: windowController.isPinned
+                    )
+                    .rotationEffect(.degrees(windowController.isPinned ? 0 : 45))
                 }
                 .buttonStyle(.plain)
-                .popover(isPresented: $showTabList, arrowEdge: .top) {
-                    TabListPopover(tabManager: tabManager, onDismiss: { showTabList = false })
+                .help(windowController.isPinned ? "Unpin (auto-hide on focus loss)" : "Pin (stay visible)")
+                .animation(.easeInOut(duration: 0.15), value: windowController.isPinned)
+
+                Button(action: { windowController.openSettings() }) {
+                    ToolbarIcon(systemName: "gearshape")
                 }
-            }
+                .buttonStyle(.plain)
+                .help("Settings")
 
-            Spacer()
-
-            // Pin button
-            Button(action: { windowController.isPinned.toggle() }) {
-                Image(systemName: windowController.isPinned ? "pin.fill" : "pin")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(windowController.isPinned ? .yellow.opacity(0.9) : .secondary)
-                    .rotationEffect(.degrees(windowController.isPinned ? 0 : 45))
-                    .frame(width: 24, height: 24)
-                    .background(
-                        RoundedRectangle(cornerRadius: 5)
-                            .fill(windowController.isPinned ? Color.white.opacity(0.1) : Color.clear)
-                    )
-                    .contentShape(Rectangle())
+                Button(action: { tabManager.addTab() }) {
+                    ToolbarIcon(systemName: "plus")
+                }
+                .buttonStyle(.plain)
+                .help("New tab (⌘T)")
             }
-            .buttonStyle(.plain)
-            .help(windowController.isPinned ? "Unpin (auto-hide on focus loss)" : "Pin (stay visible)")
-            .animation(.easeInOut(duration: 0.15), value: windowController.isPinned)
-            
-            // Settings button
-            Button(action: { windowController.openSettings() }) {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(.secondary)
-                    .frame(width: 28, height: 28)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help("Settings")
-            
-            Button(action: { tabManager.addTab() }) {
-                Image(systemName: "plus")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(.secondary)
-                    .frame(width: 28, height: 28)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+            .padding(.leading, 6)
             // Clear of the rounded bottom-right corner and its resize handle
             .padding(.trailing, 16)
         }
-        .padding(.bottom, 4)
         .frame(height: 36)
         .background(
-            ZStack {
-                themeStore.current.backgroundColor
-                Color.black.opacity(themeStore.current.isLight ? 0.06 : 0.22)
-            }
+            TerminalBackdrop(store: themeStore, tint: true,
+                             shade: themeStore.current.isLight ? 0.06 : 0.22)
         )
         .overlay(alignment: .top) {
             // Hairline separating the terminal from the bar below it
@@ -151,6 +136,28 @@ struct TabBarView: View {
 
     private func shortTitle(_ title: String) -> String {
         tabShortTitle(title)
+    }
+}
+
+/// Tab-bar toolbar glyph: fixed 26×26 box and a single icon size, so every button
+/// shares the same center line regardless of the SF Symbol's own proportions.
+struct ToolbarIcon: View {
+    let systemName: String
+    var tint: Color? = nil
+    var isOn: Bool = false
+    @State private var isHovered = false
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundColor(tint ?? (isHovered ? .primary : .secondary))
+            .frame(width: 26, height: 26)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(Color.primary.opacity(isOn ? 0.1 : (isHovered ? 0.07 : 0)))
+            )
+            .contentShape(Rectangle())
+            .onHover { isHovered = $0 }
     }
 }
 
@@ -256,7 +263,7 @@ struct TabItemView: View {
             .allowsHitTesting(isHovered || isActive)
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 5)
+        .frame(height: 26)  // same height as the toolbar buttons → shared center line
         .contentShape(Rectangle())
         .background(
             RoundedRectangle(cornerRadius: 6)

@@ -28,7 +28,11 @@ final class GhosttyTerminalView: NSView {
     // MARK: - Responder
 
     override var acceptsFirstResponder: Bool { true }
-    override var isOpaque: Bool { true }
+
+    /// False when the terminal background is translucent, so AppKit composites
+    /// what's behind this view instead of assuming it covers everything.
+    var isOpaqueSurface = true
+    override var isOpaque: Bool { isOpaqueSurface }
 
     override func becomeFirstResponder() -> Bool {
         let result = super.becomeFirstResponder()

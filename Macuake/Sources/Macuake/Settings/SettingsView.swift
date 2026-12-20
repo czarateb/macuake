@@ -177,8 +177,36 @@ struct SettingsView: View {
                 }
 
                 GroupBox("Theme") {
-                    ThemePickerView(store: themeStore)
-                        .padding(8)
+                    VStack(alignment: .leading, spacing: 12) {
+                        ThemePickerView(store: themeStore)
+
+                        HStack {
+                            Text("Opacity:")
+                                .frame(width: 60, alignment: .leading)
+                            Slider(
+                                value: Binding(
+                                    get: { themeStore.opacity },
+                                    // Live chrome update while dragging; Ghostty reloads on release
+                                    set: { themeStore.setOpacity($0, commit: false) }
+                                ),
+                                in: ThemeStore.opacityRange,
+                                step: 0.05,
+                                onEditingChanged: { editing in
+                                    if !editing { themeStore.setOpacity(themeStore.opacity) }
+                                }
+                            )
+                            Text("\(Int((themeStore.opacity * 100).rounded()))%")
+                                .monospacedDigit()
+                                .frame(width: 40, alignment: .trailing)
+                        }
+
+                        Toggle("Blur background when translucent", isOn: Binding(
+                            get: { themeStore.blur },
+                            set: { themeStore.setBlur($0) }
+                        ))
+                        .disabled(!themeStore.isTranslucent)
+                    }
+                    .padding(8)
                 }
 
                 GroupBox("Keyboard") {

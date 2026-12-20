@@ -65,7 +65,7 @@ struct PanelContentView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(themeStore.current.backgroundColor)
+            .background(TerminalBackdrop(store: themeStore, tint: false))
 
             TabBarView(tabManager: tabManager, windowController: windowController)
         }

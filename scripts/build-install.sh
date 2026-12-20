@@ -28,7 +28,7 @@ fi
 codesign --verify --deep --strict "$APP_BUNDLE"
 
 echo "==> Installing to $INSTALL_PATH..."
-pkill -f "$INSTALL_PATH/Contents/MacOS/" 2>/dev/null || true
+pkill -f "^$INSTALL_PATH/Contents/MacOS/" 2>/dev/null || true
 sleep 0.3
 rm -rf "$INSTALL_PATH"
 cp -R "$APP_BUNDLE" "$INSTALL_PATH"
