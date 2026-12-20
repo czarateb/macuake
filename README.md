@@ -14,6 +14,9 @@ sin API por socket, sin paneles de vista previa y sin auto-actualizaciones (Spar
 - **Acelerada por GPU** — renderer Metal de GhosttyKit: true color, ligaduras.
 - **Pestañas y paneles divididos** horizontal/vertical. Barra de pestañas y herramientas en la parte
   inferior: la terminal empieza justo bajo la barra de menús.
+- **Nombres de pestaña útiles** — la carpeta actual en reposo (`macuake`, `~`) y `comando · carpeta`
+  mientras algo se ejecuta (`npm run dev · web`). Usa la shell integration de Ghostty, que viene
+  incluida en la app (zsh, bash, fish…); renombrar una pestaña a mano tiene prioridad.
 - **Temas integrados** — 13 paletas clásicas (Catppuccin, Dracula, Tokyo Night, One Dark, Nord, Gruvbox,
   Solarized, Monokai, Ubuntu, Homebrew…) elegibles en Ajustes → Theme, sin editar archivos.
 - **Transparencia** — opacidad del fondo (30–100 %) y desenfoque opcional de lo que hay detrás.

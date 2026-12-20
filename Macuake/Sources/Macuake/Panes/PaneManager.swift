@@ -4,7 +4,16 @@ import os.log
 
 final class PaneManager: ObservableObject {
     @Published var rootPane: PaneNode
-    @Published var focusedPaneID: String
+    @Published var focusedPaneID: String {
+        // The tab shows the focused pane's title/cwd: refresh it when focus moves.
+        didSet {
+            guard focusedPaneID != oldValue, let instance = instances[focusedPaneID] else { return }
+            onFocusedTitleChange?(instance.currentTitle)
+            if !instance.currentDirectory.isEmpty {
+                onFocusedDirectoryChange?(instance.currentDirectory)
+            }
+        }
+    }
 
     /// Called when the focused pane's title changes.
     var onFocusedTitleChange: ((String) -> Void)?

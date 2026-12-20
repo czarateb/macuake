@@ -45,6 +45,14 @@ final class GhosttyApp: @unchecked Sendable {
         // Ensure GHOSTTY_RESOURCES_DIR is set so Ghostty can find themes,
         // shell integration, etc. When launched from a non-Ghostty context
         // (e.g. Raycast, Spotlight, Finder) this env var won't be inherited.
+        // Prefer the resources bundled in macuake.app (shell integration → tab titles
+        // and cwd tracking); fall back to a system Ghostty install if present.
+        if getenv("GHOSTTY_RESOURCES_DIR") == nil,
+           let bundled = Bundle.main.resourceURL?.appendingPathComponent("ghostty").path,
+           FileManager.default.fileExists(atPath: bundled + "/shell-integration") {
+            setenv("GHOSTTY_RESOURCES_DIR", bundled, 1)
+            os_log(.info, log: log, "Set GHOSTTY_RESOURCES_DIR=%{public}s (bundled)", bundled)
+        }
         if getenv("GHOSTTY_RESOURCES_DIR") == nil {
             let candidates = [
                 "/Applications/Ghostty.app/Contents/Resources/ghostty",

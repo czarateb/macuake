@@ -19,7 +19,7 @@ struct TabBarView: View {
                                 TabItemView(
                                     tabID: tab.id,
                                     index: index + 1,
-                                    title: shortTitle(tab.displayTitle),
+                                    title: tab.tabBarTitle,
                                     kind: tab.kind,
                                     isActive: index == tabManager.activeTabIndex,
                                     hasCustomTitle: tab.customTitle != nil,
@@ -134,9 +134,6 @@ struct TabBarView: View {
         .contentShape(Rectangle())
     }
 
-    private func shortTitle(_ title: String) -> String {
-        tabShortTitle(title)
-    }
 }
 
 /// Tab-bar toolbar glyph: fixed 26×26 box and a single icon size, so every button
@@ -159,6 +156,44 @@ struct ToolbarIcon: View {
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
     }
+}
+
+/// Tab label from the terminal title + working directory. Testable free function.
+///
+/// Ghostty's shell integration sets the title to the cwd at the prompt
+/// ("~/Projects/app", "…/a/b/c") and to the command line while it runs.
+/// - Prompt → folder name ("app", "~").
+/// - Running → "command · folder" (command truncated), e.g. "npm run dev · app".
+/// - Bare shell name (no integration yet) → folder if known, else the shell name.
+func terminalTabTitle(_ raw: String, directory: String, home: String = NSHomeDirectory()) -> String {
+    let title = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    let folder = tabFolderName(directory, home: home)
+
+    if title.hasPrefix("/") || title.hasPrefix("~") || title.hasPrefix("…") {
+        return tabFolderName(title, home: home) ?? title
+    }
+
+    let shells: Set<String> = ["zsh", "bash", "fish", "sh", "nu", "elvish", "-zsh", "-bash", "-fish", "-sh"]
+    if title.isEmpty || shells.contains(title) {
+        return folder ?? (title.isEmpty ? "zsh" : title)
+    }
+
+    let maxLength = 28
+    let command = title.count > maxLength ? String(title.prefix(maxLength - 1)) + "…" : title
+    guard let folder else { return command }
+    return "\(command) · \(folder)"
+}
+
+/// Last path component for display; "~" for the home directory. Accepts plain
+/// paths, "~/…" paths and file:// URLs (OSC 7). Nil when empty.
+func tabFolderName(_ path: String, home: String = NSHomeDirectory()) -> String? {
+    var p = path.trimmingCharacters(in: .whitespacesAndNewlines)
+    if p.hasPrefix("file://"), let url = URL(string: p) { p = url.path }
+    while p.count > 1 && p.hasSuffix("/") { p.removeLast() }
+    if p.isEmpty { return nil }
+    if p == "~" || p == home { return "~" }
+    if p == "/" { return "/" }
+    return p.split(separator: "/").last.map(String.init) ?? p
 }
 
 /// Extract last path component for tab display. Testable free function.
@@ -395,7 +430,7 @@ struct TabListPopover: View {
                             .foregroundColor(.secondary)
                     }
 
-                    Text(tab.displayTitle)
+                    Text(tab.tabBarTitle)
                         .font(.system(size: 12))
                         .lineLimit(1)
                         .truncationMode(.middle)

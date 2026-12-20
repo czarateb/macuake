@@ -7,6 +7,8 @@ struct Tab: Identifiable {
     let paneManager: PaneManager?
     var title: String
     var customTitle: String?
+    /// Focused pane's working directory, reported by shell integration (OSC 7).
+    var directory: String = ""
 
     enum TabKind {
         case terminal
@@ -16,6 +18,14 @@ struct Tab: Identifiable {
 
     var displayTitle: String {
         customTitle ?? title
+    }
+
+    /// Label shown in the tab bar: a manual name wins; terminal tabs otherwise show
+    /// the folder when idle and "command · folder" while something runs.
+    var tabBarTitle: String {
+        if let customTitle { return customTitle }
+        guard kind == .terminal else { return title }
+        return terminalTabTitle(title, directory: directory)
     }
 
     /// Backward-compatible accessor: returns the focused pane's instance.
@@ -85,12 +95,15 @@ final class TabManager: ObservableObject {
     func addTab(in directory: String? = nil) {
         let tab = Tab(directory: directory)
         let tabID = tab.id
-        let index = tabs.count
-
-        // Wire PaneManager callbacks
+        // Wire PaneManager callbacks. Look the tab up by ID each time: its index
+        // changes when tabs are reordered or earlier ones close.
         tab.paneManager?.onFocusedTitleChange = { [weak self] title in
-            guard let self, index < self.tabs.count, self.tabs[index].id == tabID else { return }
-            self.tabs[index].title = title
+            guard let self, let i = self.tabs.firstIndex(where: { $0.id == tabID }) else { return }
+            self.tabs[i].title = title
+        }
+        tab.paneManager?.onFocusedDirectoryChange = { [weak self] dir in
+            guard let self, let i = self.tabs.firstIndex(where: { $0.id == tabID }) else { return }
+            self.tabs[i].directory = dir
         }
 
         tab.paneManager?.onLastPaneClosed = { [weak self] in

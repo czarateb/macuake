@@ -58,6 +58,15 @@ cp -R Macuake/Resources/shell-integration "$APP/Contents/Resources/shell-integra
 # Only the bundles we actually depend on (the products dir can hold stale ones).
 cp -R "$PRODUCTS/KeyboardShortcuts_KeyboardShortcuts.bundle" "$APP/Contents/Resources/"
 
+# Ghostty resources dir: its shell integration (zsh/bash/fish…) reports the current
+# directory and running command, which drive tab titles and cwd tracking.
+mkdir -p "$APP/Contents/Resources/ghostty"
+cp -R vendor/ghostty/src/shell-integration "$APP/Contents/Resources/ghostty/shell-integration"
+# Ghostty points TERMINFO at <Resources>/terminfo once a resources dir is set.
+# macuake pins TERM=xterm-256color, so ship the system's entry for it there.
+mkdir -p "$APP/Contents/Resources/terminfo/78"
+cp /usr/share/terminfo/78/xterm-256color "$APP/Contents/Resources/terminfo/78/"
+
 echo "==> Signing (ad-hoc)..."
 codesign --force --sign - --entitlements "$ENTITLEMENTS" "$APP"
 
