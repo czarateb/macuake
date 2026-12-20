@@ -54,7 +54,6 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$PRODUCTS/Macuake" "$APP/Contents/MacOS/Macuake"
 cp Macuake/Resources/Info.plist "$APP/Contents/Info.plist"
 cp Macuake/Resources/macuake.icns "$APP/Contents/Resources/"
-cp -R Macuake/Resources/shell-integration "$APP/Contents/Resources/shell-integration"
 # Only the bundles we actually depend on (the products dir can hold stale ones).
 cp -R "$PRODUCTS/KeyboardShortcuts_KeyboardShortcuts.bundle" "$APP/Contents/Resources/"
 
