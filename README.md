@@ -1,3 +1,5 @@
+<p align="center"><img src="Macuake/Resources/macuake-icon.png" width="160" alt="Icono de macuake"></p>
+
 # macuake (versión personal)
 
 Terminal desplegable estilo Quake para macOS, con [Ghostty](https://ghostty.org) como motor.
@@ -41,6 +43,24 @@ sin API por socket, sin paneles de vista previa y sin auto-actualizaciones (Spar
 - **Integración con Finder** — `⌘⇧F` o clic derecho en una carpeta → Servicios → *New macuake Tab Here*.
 - **Multi-pantalla** — sigue al cursor entre monitores, respeta el notch.
 - **Fijar (pin)** — evita que se oculte al perder el foco.
+
+## Cambios respecto al original
+
+Todo lo que esta versión añade o cambia frente a [menemy/macuake](https://github.com/menemy/macuake):
+
+| Área | Cambio |
+|------|--------|
+| Alcance | Solo la terminal: fuera el servidor MCP, la API por socket, las vistas previas, Sparkle y el sitio web. Bundle ID propio (`com.solid.macuake`), convive con la app oficial. |
+| Apariencia | 13 temas integrados que también tiñen Ajustes y Ayuda; barra de pestañas abajo; transparencia aplicada también a la barra. |
+| Icono | Nuevo icono en formato Icon Composer (`AppIcon.icon`): fondo negro y `~` morado con brillo. En macOS 26+ se muestra con el tamaño estándar, sin el marco claro que el sistema pone a los `.icns` antiguos. |
+| Ajustes | Diseño en varias columnas; los deslizadores de opacidad, ancho y alto se aplican al soltarlos (antes el panel se redimensionaba mientras arrastrabas). |
+| Animaciones | Siete estilos para mostrar/ocultar el panel: *Slide*, *Roll*, *Drop*, *Zoom*, *Fade*, *Curtain* y *None*. |
+| Efectos al escribir | Siete shaders del cursor: *Trail*, *Pulse*, *Sparks*, *Materialize*, *Explosion*, *Glitch* y *Fire*. |
+| Pestañas | Nombres automáticos (`carpeta` o `comando · carpeta`), puntos de actividad (éxito, error, campana) y notificaciones para comandos largos. |
+| Sesiones | Al reabrir se recuperan pestañas, nombres, divisiones y la carpeta de cada panel. |
+| Carpetas | Favoritas (☆ / `⌘⇧O`) e integración con Finder (`⌘⇧F` y Servicios → *New macuake Tab Here*). |
+| Tamaño | `⌘↩` ocupa toda la pantalla temporalmente y vuelve al tamaño normal. |
+| Correcciones | Doble aparición al pulsar el atajo muy rápido; suite de tests en verde (más de 740 tests). |
 
 ## Compilar y ejecutar
 
@@ -91,6 +111,8 @@ Macuake/Sources/Macuake/
 └── Window/     # WindowController, TerminalPanel, ScreenDetector
 ```
 
+- **Icono** — `Macuake/Resources/AppIcon.icon` (Icon Composer). `dev-run.sh` lo compila con `actool` a
+  `Assets.car` y genera también `AppIcon.icns` para macOS anteriores a 26.
 - **GhosttyKit** — xcframework de Ghostty (motor de terminal Metal), en `vendor/ghostty`.
 - **KeyboardShortcuts** (sindresorhus) — hotkey global. Única dependencia SwiftPM.
 - Bundle ID: `com.solid.macuake` (convive con la app oficial `com.maquake.app`).
