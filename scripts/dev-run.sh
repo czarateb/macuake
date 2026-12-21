@@ -53,7 +53,10 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$PRODUCTS/Macuake" "$APP/Contents/MacOS/Macuake"
 cp Macuake/Resources/Info.plist "$APP/Contents/Info.plist"
-cp Macuake/Resources/macuake.icns "$APP/Contents/Resources/"
+# App icon: Icon Composer file → Assets.car (Liquid Glass on macOS 26+) + AppIcon.icns fallback.
+xcrun actool Macuake/Resources/AppIcon.icon --compile "$APP/Contents/Resources" \
+    --platform macosx --minimum-deployment-target 14.0 --app-icon AppIcon \
+    --output-partial-info-plist "$PROJECT_ROOT/.build/icon-partial.plist" > /dev/null
 # Only the bundles we actually depend on (the products dir can hold stale ones).
 cp -R "$PRODUCTS/KeyboardShortcuts_KeyboardShortcuts.bundle" "$APP/Contents/Resources/"
 

@@ -1,0 +1,64 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.07000,0.06000,0.10000,1.00000",
+      "srgb:0.00000,0.00000,0.00000,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "blend-mode": "normal",
+          "fill": {
+            "solid": "display-p3:0.66000,0.30000,1.00000,1.00000"
+          },
+          "glass": true,
+          "hidden": false,
+          "image-name": "tilde.png",
+          "name": "tilde"
+        }
+      ],
+      "lighting": "individual",
+      "name": "Tilde",
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.6
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "layers": [
+        {
+          "blend-mode": "normal",
+          "fill": {
+            "solid": "display-p3:0.60000,0.20000,1.00000,1.00000"
+          },
+          "glass": false,
+          "hidden": false,
+          "image-name": "glow.png",
+          "name": "glow",
+          "opacity": 0.85
+        }
+      ],
+      "lighting": "individual",
+      "name": "Glow",
+      "shadow": {
+        "kind": "none",
+        "opacity": 0.5
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}
