@@ -6,8 +6,8 @@ import Foundation
 @Suite(.serialized)
 struct MaximizeTests {
     @Test func toggleFillsScreenAndRestores() {
-        UserDefaults.standard.set(true, forKey: "disableAnimation")
-        defer { UserDefaults.standard.removeObject(forKey: "disableAnimation") }
+        let restoreAnimation = overridePanelAnimation(.none)
+        defer { restoreAnimation() }
         let wc = WindowController()
         wc.setWidthPercent(70)
         wc.setHeightPercent(40)
@@ -24,8 +24,8 @@ struct MaximizeTests {
     }
 
     @Test func manualResizeEndsMaximize() {
-        UserDefaults.standard.set(true, forKey: "disableAnimation")
-        defer { UserDefaults.standard.removeObject(forKey: "disableAnimation") }
+        let restoreAnimation = overridePanelAnimation(.none)
+        defer { restoreAnimation() }
         let wc = WindowController()
         wc.toggleMaximize()
         wc.setHeightPercent(60)

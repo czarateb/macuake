@@ -14,7 +14,7 @@ struct SettingsView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage("confirmOnQuit") private var confirmOnQuit: Bool = false
     @AppStorage("restoreTabsOnLaunch") private var restoreTabsOnLaunch: Bool = true
-    @AppStorage("disableAnimation") private var disableAnimation: Bool = false
+    @AppStorage(PanelAnimation.defaultsKey) private var panelAnimation: String = PanelAnimation.current.rawValue
     @AppStorage("showDockIcon") private var showDockIcon: Bool = false
     @AppStorage(ActivityPolicy.notifyKey) private var notifyOnCommandFinish: Bool = true
     @AppStorage(ActivityPolicy.thresholdKey) private var notifyThreshold: Double = ActivityPolicy.defaultThreshold
@@ -115,22 +115,15 @@ struct SettingsView: View {
             HStack(spacing: 24) {
                 HStack {
                     Text("Opacity")
-                    Slider(
-                        value: Binding(
-                            get: { themeStore.opacity },
-                            // Live chrome update while dragging; Ghostty reloads on release
-                            set: { themeStore.setOpacity($0, commit: false) }
-                        ),
-                        in: ThemeStore.opacityRange,
+                    DeferredSlider(
+                        value: themeStore.opacity,
+                        range: ThemeStore.opacityRange,
                         step: 0.05,
-                        onEditingChanged: { editing in
-                            if !editing { themeStore.setOpacity(themeStore.opacity) }
-                        }
+                        labelWidth: 40,
+                        sliderMaxWidth: 320,
+                        label: { "\(Int(($0 * 100).rounded()))%" },
+                        commit: { themeStore.setOpacity($0) }
                     )
-                    .frame(maxWidth: 320)
-                    Text("\(Int((themeStore.opacity * 100).rounded()))%")
-                        .monospacedDigit()
-                        .frame(width: 40, alignment: .trailing)
                 }
 
                 Toggle("Blur background when translucent", isOn: Binding(
@@ -183,7 +176,6 @@ struct SettingsView: View {
                 }
             Toggle("Restore tabs on launch", isOn: $restoreTabsOnLaunch)
             Toggle("Confirm before quitting", isOn: $confirmOnQuit)
-            Toggle("Disable animation", isOn: $disableAnimation)
             Toggle("Notify when long commands finish", isOn: $notifyOnCommandFinish)
                 .help("Only for commands in a hidden panel or a background tab")
                 .onChange(of: notifyOnCommandFinish) {
@@ -211,31 +203,35 @@ struct SettingsView: View {
                 GridRow {
                     Text("Width")
                         .gridColumnAlignment(.trailing)
-                    Slider(
-                        value: Binding(
-                            get: { Double(windowController.widthPercent) },
-                            set: { windowController.setWidthPercent(Int($0)) }
-                        ),
-                        in: 30...100,
-                        step: 5
+                    DeferredSlider(
+                        value: Double(windowController.widthPercent),
+                        range: 30...100,
+                        step: 5,
+                        label: { "\(Int($0))%" },
+                        commit: { windowController.setWidthPercent(Int($0)) }
                     )
-                    Text("\(windowController.widthPercent)%")
-                        .monospacedDigit()
-                        .frame(width: 36, alignment: .trailing)
                 }
                 GridRow {
                     Text("Height")
-                    Slider(
-                        value: Binding(
-                            get: { Double(windowController.heightPercent) },
-                            set: { windowController.setHeightPercent(Int($0)) }
-                        ),
-                        in: 20...100,
-                        step: 5
+                    DeferredSlider(
+                        value: Double(windowController.heightPercent),
+                        range: 20...100,
+                        step: 5,
+                        label: { "\(Int($0))%" },
+                        commit: { windowController.setHeightPercent(Int($0)) }
                     )
-                    Text("\(windowController.heightPercent)%")
-                        .monospacedDigit()
-                        .frame(width: 36, alignment: .trailing)
+                }
+                GridRow {
+                    Text("Animation")
+                    Picker("Animation", selection: $panelAnimation) {
+                        ForEach(PanelAnimation.allCases) { style in
+                            Text(style.name).tag(style.rawValue)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .gridCellColumns(2)
+                    .help("How the terminal appears and disappears")
                 }
                 GridRow {
                     Text("Screen")
@@ -416,5 +412,53 @@ private extension View {
     /// so ViewThatFits falls back to fewer columns before controls get cramped.
     func settingsColumn() -> some View {
         frame(minWidth: 230, maxWidth: .infinity, alignment: .topLeading)
+    }
+}
+
+/// Slider that only applies its value when released. While dragging, just the
+/// label follows the thumb — resizing the panel (or reloading Ghostty) on every
+/// tick makes the control jump around under the pointer.
+/// Renders as two views (slider + label) so it also fills two `GridRow` cells.
+struct DeferredSlider: View {
+    let value: Double
+    let range: ClosedRange<Double>
+    var step: Double = 1
+    var labelWidth: CGFloat = 36
+    var sliderMaxWidth: CGFloat? = nil
+    let label: (Double) -> String
+    let commit: (Double) -> Void
+
+    @State private var draft: Double?
+    @State private var isDragging = false
+
+    var body: some View {
+        Group {
+            Slider(
+                value: Binding(
+                    get: { draft ?? value },
+                    set: { newValue in
+                        draft = newValue
+                        // Keyboard / accessibility changes have no "release": apply now.
+                        if !isDragging { apply() }
+                    }
+                ),
+                in: range,
+                step: step,
+                onEditingChanged: { editing in
+                    isDragging = editing
+                    if !editing { apply() }
+                }
+            )
+            .frame(maxWidth: sliderMaxWidth)
+            Text(label(draft ?? value))
+                .monospacedDigit()
+                .frame(width: labelWidth, alignment: .trailing)
+        }
+    }
+
+    private func apply() {
+        guard let draft else { return }
+        if draft != value { commit(draft) }
+        self.draft = nil
     }
 }

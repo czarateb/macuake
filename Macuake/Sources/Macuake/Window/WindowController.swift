@@ -13,6 +13,11 @@ final class WindowController: ObservableObject {
     let tabManager: TabManager
 
     @Published var state: PanelState = .hidden
+    /// Whether the terminal content is on screen. Follows `state`, except that
+    /// it stays true while the hide animation plays.
+    @Published private(set) var isContentShown = false
+    /// Invalidates the completion of an animation that was superseded.
+    private var animationGeneration = 0
     @Published var isPinned: Bool = false
     @Published var displayID: Int = 0
     @Published var widthPercent: Int = 75
@@ -130,6 +135,7 @@ final class WindowController: ObservableObject {
         )
         let hostingView = NSHostingView(rootView: rootView)
         hostingView.autoresizingMask = [.width, .height]
+        hostingView.wantsLayer = true // show/hide animations run on this layer
         panel.contentView = hostingView
     }
 
@@ -464,7 +470,7 @@ final class WindowController: ObservableObject {
         }
     }
 
-    // MARK: - Toggle (SwiftUI animation driven by state change)
+    // MARK: - Toggle
 
     func toggle() {
         if showPending {
@@ -501,13 +507,14 @@ final class WindowController: ObservableObject {
         let reveal = { [self] in
             guard showPending else { return } // cancelled by toggle()
             showPending = false
-            if UserDefaults.standard.bool(forKey: "disableAnimation") {
+            // Lay the content out at full size at once; Core Animation does the motion.
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
                 state = .visible
-            } else {
-                withAnimation(.spring(response: 0.42, dampingFraction: 0.8, blendDuration: 0)) {
-                    state = .visible
-                }
+                isContentShown = true
             }
+            animatePanel(showing: true)
 
             tabManager.focusTerminalInActiveTab()
             tabManager.markActiveTabSeen()
@@ -524,17 +531,13 @@ final class WindowController: ObservableObject {
     func hide() {
         guard state == .visible else { return }
 
-        if UserDefaults.standard.bool(forKey: "disableAnimation") {
-            state = .hidden
-        } else {
-            withAnimation(.spring(response: 0.45, dampingFraction: 1.0, blendDuration: 0)) {
-                state = .hidden
-            }
-        }
+        state = .hidden
         panel.ignoresMouseEvents = true
+        // Content stays on screen until the hide animation finishes.
+        animatePanel(showing: false)
 
         // After animation settles (or immediately) — activate previous app
-        let delay = UserDefaults.standard.bool(forKey: "disableAnimation") ? 0.05 : 0.5
+        let delay = PanelAnimation.current == .none ? 0.05 : 0.3
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self, self.state == .hidden else { return }
             if let prev = self.previousApp, !prev.isTerminated {
@@ -543,12 +546,45 @@ final class WindowController: ObservableObject {
         }
     }
 
+    // MARK: - Show / hide animation
+
+    private func animatePanel(showing: Bool) {
+        animationGeneration += 1
+        let generation = animationGeneration
+        let finish = { [weak self] in
+            guard let self, self.animationGeneration == generation else { return }
+            if let layer = self.panel.contentView?.layer { PanelAnimator.reset(layer) }
+            if !showing {
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) { self.isContentShown = false }
+            }
+        }
+
+        let style = PanelAnimation.current
+        guard !GhosttyApp.isTestEnvironment, style != .none,
+              let view = panel.contentView, let layer = view.layer else {
+            finish()
+            return
+        }
+        let screen = resolvedScreen
+        let topInset = max(screen.frame.maxY - screen.visibleFrame.maxY, screen.safeAreaInsets.top)
+        let geometry = PanelAnimationGeometry(
+            bounds: view.bounds,
+            topInset: topInset,
+            terminalHeight: terminalSize.height
+        )
+        PanelAnimator.run(style, showing: showing, on: layer, geometry: geometry) {
+            DispatchQueue.main.async(execute: finish)
+        }
+    }
+
     // MARK: - Resize (percent-based, no animation to avoid jitter)
 
     /// Toggle between the saved size and the whole screen. Temporary: the saved
     /// size isn't touched, and resizing by hand ends the maximized state.
     func toggleMaximize() {
-        let animate = !UserDefaults.standard.bool(forKey: "disableAnimation")
+        let animate = PanelAnimation.current != .none
         let change = { [self] in
             if let previous = sizeBeforeMaximize {
                 widthPercent = previous.width

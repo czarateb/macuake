@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The root SwiftUI view hosted inside TerminalPanel.
-/// Animation is driven explicitly by withAnimation in show()/hide().
+/// Show/hide animations run as Core Animation on the panel layer (see PanelAnimator).
 struct PanelContentView: View {
     @ObservedObject var tabManager: TabManager
     @ObservedObject var windowController: WindowController
@@ -11,8 +11,9 @@ struct PanelContentView: View {
     @State private var dragStartSize: CGSize = .zero
     @State private var resizePreview: CGSize? = nil
 
+    /// Content on screen (stays true while the hide animation plays).
     private var isVisible: Bool {
-        windowController.state == .visible
+        windowController.isContentShown
     }
 
     private var currentWidth: CGFloat {
@@ -36,7 +37,7 @@ struct PanelContentView: View {
         return max(fromFrame, safeTop)
     }
 
-    // MARK: - Terminal content (always full size — animation only clips)
+    // MARK: - Terminal content (always full size)
 
     /// Terminal area flush against the menu bar; tab bar + tools at the bottom edge.
     private var terminalContent: some View {
@@ -107,7 +108,7 @@ struct PanelContentView: View {
             Color.clear
                 .contentShape(Rectangle())
                 .onTapGesture { windowController.hide() }
-                .allowsHitTesting(isVisible && !windowController.isPinned)
+                .allowsHitTesting(windowController.state == .visible && !windowController.isPinned)
 
             VStack(spacing: 0) {
                 Color.clear.frame(height: menuBarHeight)

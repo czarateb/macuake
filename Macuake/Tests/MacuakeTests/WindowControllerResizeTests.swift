@@ -145,8 +145,8 @@ struct WindowControllerDeltaResizeTests {
 struct WindowControllerAnimationTests {
 
     @Test func show_withAnimationDisabled_changesStateInstantly() {
-        UserDefaults.standard.set(true, forKey: "disableAnimation")
-        defer { UserDefaults.standard.removeObject(forKey: "disableAnimation") }
+        let restoreAnimation = overridePanelAnimation(.none)
+        defer { restoreAnimation() }
 
         let wc = WindowController()
         #expect(wc.state == .hidden)
@@ -155,8 +155,8 @@ struct WindowControllerAnimationTests {
     }
 
     @Test func hide_withAnimationDisabled_changesStateInstantly() {
-        UserDefaults.standard.set(true, forKey: "disableAnimation")
-        defer { UserDefaults.standard.removeObject(forKey: "disableAnimation") }
+        let restoreAnimation = overridePanelAnimation(.none)
+        defer { restoreAnimation() }
 
         let wc = WindowController()
         wc.show()
@@ -166,8 +166,8 @@ struct WindowControllerAnimationTests {
     }
 
     @Test func toggle_withAnimationDisabled_worksCorrectly() {
-        UserDefaults.standard.set(true, forKey: "disableAnimation")
-        defer { UserDefaults.standard.removeObject(forKey: "disableAnimation") }
+        let restoreAnimation = overridePanelAnimation(.none)
+        defer { restoreAnimation() }
 
         let wc = WindowController()
         wc.toggle()

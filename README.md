@@ -24,7 +24,11 @@ sin API por socket, sin paneles de vista previa y sin auto-actualizaciones (Spar
   desintegra en polvo), *Explosion* (al borrar estalla con onda expansiva y sacudida), *Glitch*
   (separación RGB y líneas rasgadas) o *Fire* (llamas; lo borrado arde). Son shaders de Ghostty
   generados por la app y usan los colores del tema.
+- **Animación al mostrar/ocultar** — Ajustes → Window → *Animation*: *Slide* (desliza desde arriba),
+  *Roll* (se desenrolla como una persiana), *Drop* (cae con rebote), *Zoom*, *Fade*, *Curtain* (se abre
+  desde el centro) o *None*.
 - **Transparencia** — opacidad del fondo (30–100 %) y desenfoque opcional de lo que hay detrás.
+  Los deslizadores de opacidad, ancho y alto se aplican al soltarlos.
 - **Configuración de Ghostty opcional** — fuentes, padding, opacidad y atajos desde
   `~/.config/ghostty/config`. Sus colores quedan anulados por el tema elegido.
 - **Avisos de actividad** — un punto en las pestañas de fondo: verde si un comando terminó bien,
