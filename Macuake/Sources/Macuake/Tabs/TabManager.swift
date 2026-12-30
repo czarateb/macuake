@@ -11,6 +11,10 @@ struct Tab: Identifiable {
     var directory: String = ""
     /// Unseen activity (finished command, bell…) shown as a dot in the tab bar.
     var activity: TabActivity?
+    /// When the command currently shown in the title started (nil when idle).
+    var commandStartedAt: Date?
+    /// Outcome of the last command that finished in this tab.
+    var lastResult: CommandResult?
 
     enum TabKind {
         case terminal
@@ -109,7 +113,13 @@ final class TabManager: ObservableObject {
         // changes when tabs are reordered or earlier ones close.
         tab.paneManager?.onFocusedTitleChange = { [weak self] title in
             guard let self, let i = self.tabs.firstIndex(where: { $0.id == tabID }) else { return }
+            let old = self.tabs[i].title
             self.tabs[i].title = title
+            if !isCommandTitle(title) {
+                self.tabs[i].commandStartedAt = nil
+            } else if !isCommandTitle(old) || old != title {
+                self.tabs[i].commandStartedAt = Date()
+            }
         }
         tab.paneManager?.onFocusedDirectoryChange = { [weak self] dir in
             guard let self, let i = self.tabs.firstIndex(where: { $0.id == tabID }) else { return }
@@ -171,6 +181,9 @@ final class TabManager: ObservableObject {
 
     func handleActivity(_ event: TerminalActivity, inTab tabID: String) {
         guard let index = tabs.firstIndex(where: { $0.id == tabID }) else { return }
+        if case let .commandFinished(command, exitCode, duration) = event {
+            tabs[index].lastResult = CommandResult(command: command, exitCode: exitCode, duration: duration)
+        }
         let defaults = UserDefaults.standard
         let notifyEnabled = defaults.object(forKey: ActivityPolicy.notifyKey) as? Bool ?? true
         let threshold = defaults.object(forKey: ActivityPolicy.thresholdKey) as? Double

@@ -114,10 +114,20 @@ struct PanelContentView: View {
                 // Menu bar strip: empty, or the terminal background covering the menu bar.
                 Group {
                     if windowController.coversMenuBar {
-                        TerminalBackdrop(store: themeStore, tint: true)
-                            .frame(width: currentWidth)
-                            .opacity(isVisible ? 1 : 0)
-                            .allowsHitTesting(false)
+                        ZStack {
+                            TerminalBackdrop(store: themeStore, tint: true)
+                                .allowsHitTesting(false)
+                            // Status items beside the notch (folder, branch, clock…).
+                            NotchBarView(
+                                tabManager: tabManager,
+                                screen: windowController.resolvedScreen,
+                                width: currentWidth,
+                                height: menuBarHeight,
+                                isActive: isVisible
+                            )
+                        }
+                        .frame(width: currentWidth)
+                        .opacity(isVisible ? 1 : 0)
                     } else {
                         Color.clear
                     }

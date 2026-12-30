@@ -240,6 +240,16 @@ struct SettingsView: View {
                         .help("The terminal background covers the menu bar, so the panel comes out of the top edge of the screen")
                 }
                 GridRow {
+                    Text("Status")
+                    HStack {
+                        NotchItemsMenu(side: .left)
+                        NotchItemsMenu(side: .right)
+                    }
+                    .gridCellColumns(2)
+                    .disabled(!windowController.coversMenuBar)
+                    .help("Information shown in the menu bar strip, left and right of the notch")
+                }
+                GridRow {
                     Text("Screen")
                     Picker("Screen", selection: Binding(
                         get: { windowController.displayID },
@@ -466,5 +476,54 @@ struct DeferredSlider: View {
         guard let draft else { return }
         if draft != value { commit(draft) }
         self.draft = nil
+    }
+}
+
+/// Menu of checkable status items for one side of the notch. An item lives on one
+/// side only: picking it here removes it from the other side.
+struct NotchItemsMenu: View {
+    let side: NotchSide
+    @AppStorage(NotchSide.left.defaultsKey) private var leftRaw: String = NotchSide.encode(NotchSide.left.defaultItems)
+    @AppStorage(NotchSide.right.defaultsKey) private var rightRaw: String = NotchSide.encode(NotchSide.right.defaultItems)
+
+    private var mine: [NotchItem] { NotchSide.items(from: side == .left ? leftRaw : rightRaw, side: side) }
+
+    var body: some View {
+        Menu {
+            Section("Terminal") {
+                ForEach(NotchItem.allCases.filter { !$0.isSystem }) { toggle($0) }
+            }
+            Section("System") {
+                ForEach(NotchItem.allCases.filter(\.isSystem)) { toggle($0) }
+            }
+            Divider()
+            Button("Reset to default") { set(side.defaultItems, for: side) }
+        } label: {
+            Text("\(side == .left ? "Left" : "Right") of notch (\(mine.count))")
+        }
+        .fixedSize()
+    }
+
+    private func toggle(_ item: NotchItem) -> some View {
+        Toggle(item.name, isOn: Binding(
+            get: { mine.contains(item) },
+            set: { on in
+                var items = mine
+                if on {
+                    items.append(item)
+                    let other: NotchSide = side == .left ? .right : .left
+                    let otherItems = NotchSide.items(from: other == .left ? leftRaw : rightRaw, side: other)
+                    set(otherItems.filter { $0 != item }, for: other)
+                } else {
+                    items.removeAll { $0 == item }
+                }
+                set(items, for: side)
+            }
+        ))
+    }
+
+    private func set(_ items: [NotchItem], for side: NotchSide) {
+        let raw = NotchSide.encode(NotchItem.allCases.filter(items.contains))
+        if side == .left { leftRaw = raw } else { rightRaw = raw }
     }
 }
