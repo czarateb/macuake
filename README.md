@@ -42,6 +42,8 @@ sin API por socket, sin paneles de vista previa y sin auto-actualizaciones (Spar
   carpeta de cada panel.
 - **Integración con Finder** — `⌘⇧F` o clic derecho en una carpeta → Servicios → *New macuake Tab Here*.
 - **Multi-pantalla** — sigue al cursor entre monitores, respeta el notch.
+- **Sale del borde de la pantalla** — el fondo de la terminal cubre la barra de menús, así el panel
+  no parece flotar bajo ella; el texto empieza donde siempre. Se desactiva en Ajustes → Window → *Menu bar*.
 - **Fijar (pin)** — evita que se oculte al perder el foco.
 
 ## Cambios respecto al original
@@ -55,6 +57,7 @@ Todo lo que esta versión añade o cambia frente a [menemy/macuake](https://gith
 | Icono | Nuevo icono en formato Icon Composer (`AppIcon.icon`): fondo negro y `~` morado con brillo. En macOS 26+ se muestra con el tamaño estándar, sin el marco claro que el sistema pone a los `.icns` antiguos. |
 | Ajustes | Diseño en varias columnas; los deslizadores de opacidad, ancho y alto se aplican al soltarlos (antes el panel se redimensionaba mientras arrastrabas). |
 | Animaciones | Siete estilos para mostrar/ocultar el panel: *Slide*, *Roll*, *Drop*, *Zoom*, *Fade*, *Curtain* y *None*. |
+| Barra de menús | El fondo del panel cubre la barra de menús en lugar de empezar bajo ella (desactivable). |
 | Efectos al escribir | Siete shaders del cursor: *Trail*, *Pulse*, *Sparks*, *Materialize*, *Explosion*, *Glitch* y *Fire*. |
 | Pestañas | Nombres automáticos (`carpeta` o `comando · carpeta`), puntos de actividad (éxito, error, campana) y notificaciones para comandos largos. |
 | Sesiones | Al reabrir se recuperan pestañas, nombres, divisiones y la carpeta de cada panel. |

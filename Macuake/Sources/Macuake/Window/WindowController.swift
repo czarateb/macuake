@@ -23,6 +23,13 @@ final class WindowController: ObservableObject {
     @Published var widthPercent: Int = 75
     @Published var heightPercent: Int = 50
     @Published var panelWidth: CGFloat = 0
+    /// The terminal background covers the menu bar strip too, so the panel comes out
+    /// of the top edge of the screen instead of floating below the menu bar.
+    /// (The panel's window level is already above the menu bar.)
+    @Published var coversMenuBar: Bool {
+        didSet { UserDefaults.standard.set(coversMenuBar, forKey: Self.coversMenuBarKey) }
+    }
+    static let coversMenuBarKey = "coverMenuBar"
     /// Size (width %, height %) to go back to when un-maximizing; nil when not maximized.
     @Published private(set) var sizeBeforeMaximize: (width: Int, height: Int)?
 
@@ -84,6 +91,7 @@ final class WindowController: ObservableObject {
         )
         self.panel = panel
         self.tabManager = TabManager()
+        self.coversMenuBar = UserDefaults.standard.object(forKey: Self.coversMenuBarKey) as? Bool ?? true
 
         self.displayID = savedDisplayID
         self.widthPercent = savedWidthPercent
@@ -569,10 +577,12 @@ final class WindowController: ObservableObject {
         }
         let screen = resolvedScreen
         let topInset = max(screen.frame.maxY - screen.visibleFrame.maxY, screen.safeAreaInsets.top)
+        // Covering: the menu bar strip is part of the terminal, so the
+        // animations start at the very top of the screen.
         let geometry = PanelAnimationGeometry(
             bounds: view.bounds,
-            topInset: topInset,
-            terminalHeight: terminalSize.height
+            topInset: coversMenuBar ? 0 : topInset,
+            terminalHeight: terminalSize.height + (coversMenuBar ? topInset : 0)
         )
         PanelAnimator.run(style, showing: showing, on: layer, geometry: geometry) {
             DispatchQueue.main.async(execute: finish)

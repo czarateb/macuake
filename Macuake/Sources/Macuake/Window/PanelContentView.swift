@@ -111,7 +111,18 @@ struct PanelContentView: View {
                 .allowsHitTesting(windowController.state == .visible && !windowController.isPinned)
 
             VStack(spacing: 0) {
-                Color.clear.frame(height: menuBarHeight)
+                // Menu bar strip: empty, or the terminal background covering the menu bar.
+                Group {
+                    if windowController.coversMenuBar {
+                        TerminalBackdrop(store: themeStore, tint: true)
+                            .frame(width: currentWidth)
+                            .opacity(isVisible ? 1 : 0)
+                            .allowsHitTesting(false)
+                    } else {
+                        Color.clear
+                    }
+                }
+                .frame(height: menuBarHeight)
 
                 ZStack(alignment: .top) {
                     // Terminal always at full size, clipped by animated container.

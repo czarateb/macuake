@@ -234,6 +234,12 @@ struct SettingsView: View {
                     .help("How the terminal appears and disappears")
                 }
                 GridRow {
+                    Text("Menu bar")
+                    Toggle("Cover the menu bar", isOn: $windowController.coversMenuBar)
+                        .gridCellColumns(2)
+                        .help("The terminal background covers the menu bar, so the panel comes out of the top edge of the screen")
+                }
+                GridRow {
                     Text("Screen")
                     Picker("Screen", selection: Binding(
                         get: { windowController.displayID },

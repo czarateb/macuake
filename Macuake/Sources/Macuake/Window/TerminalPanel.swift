@@ -17,7 +17,6 @@ final class TerminalPanel: NSPanel {
     }
 
     private func configure() {
-        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 8)
         backgroundColor = NSColor.white.withAlphaComponent(0.001)
         isOpaque = false
         hasShadow = false
@@ -27,6 +26,9 @@ final class TerminalPanel: NSPanel {
         isMovableByWindowBackground = false
         animationBehavior = .none
         isFloatingPanel = true
+        // After isFloatingPanel: setting it resets the level to .floating.
+        // Above the menu bar, so the terminal background can cover it.
+        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 8)
         becomesKeyOnlyIfNeeded = false
         acceptsMouseMovedEvents = true
         collectionBehavior = [
