@@ -398,8 +398,9 @@ struct NotchBarView: View {
         case .lastResult:
             if let result = activeTab?.lastResult {
                 let code = result.succeeded ? "" : " \(result.exitCode ?? 1)"
-                label("\(result.succeeded ? "✓" : "✗")\(code) · \(notchDuration(result.duration))",
-                      symbol: nil, tint: result.succeeded ? theme.ansi(2) : theme.ansi(1))
+                label("\(code.isEmpty ? "" : "exit\(code) · ")\(notchDuration(result.duration))",
+                      symbol: result.succeeded ? "checkmark.circle.fill" : "xmark.octagon.fill",
+                      tint: result.succeeded ? theme.ansi(2) : theme.ansi(1))
             }
         case .backgroundTabs:
             backgroundTabs(theme: theme)
@@ -409,9 +410,9 @@ struct NotchBarView: View {
                 label("\(pos + 1)/\(terminals.count)", symbol: "square.stack")
             }
         case .clock:
-            label(model.now.formatted(.dateTime.hour().minute()), symbol: nil)
+            label(model.now.formatted(.dateTime.hour().minute()), symbol: "clock")
         case .date:
-            label(model.now.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)), symbol: nil)
+            label(model.now.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)), symbol: "calendar")
         case .battery:
             if let b = model.battery {
                 label("\(b.percent)%", symbol: b.symbol, tint: b.percent <= 15 && !b.onAC ? theme.ansi(1) : nil)
@@ -448,10 +449,11 @@ struct NotchBarView: View {
                 }
             } label: {
                 HStack(spacing: 8) {
-                    if summary.running > 0 { count(summary.running, "●", theme.accentColor) }
-                    if summary.failed > 0 { count(summary.failed, "✗", theme.ansi(1)) }
-                    if summary.attention > 0 { count(summary.attention, "!", theme.ansi(3)) }
-                    if summary.succeeded > 0 { count(summary.succeeded, "✓", theme.ansi(2)) }
+                    Image(systemName: "rectangle.stack").imageScale(.small)
+                    if summary.running > 0 { count(summary.running, "circle.dotted", theme.accentColor) }
+                    if summary.failed > 0 { count(summary.failed, "xmark.octagon.fill", theme.ansi(1)) }
+                    if summary.attention > 0 { count(summary.attention, "bell.fill", theme.ansi(3)) }
+                    if summary.succeeded > 0 { count(summary.succeeded, "checkmark.circle.fill", theme.ansi(2)) }
                 }
             }
             .buttonStyle(.plain)
@@ -459,7 +461,11 @@ struct NotchBarView: View {
         }
     }
 
-    private func count(_ n: Int, _ mark: String, _ color: Color) -> some View {
-        Text("\(mark) \(n)").foregroundStyle(color)
+    private func count(_ n: Int, _ symbol: String, _ color: Color) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: symbol).imageScale(.small)
+            Text("\(n)")
+        }
+        .foregroundStyle(color)
     }
 }

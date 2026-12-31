@@ -115,7 +115,9 @@ struct PanelContentView: View {
                 Group {
                     if windowController.coversMenuBar {
                         ZStack {
-                            TerminalBackdrop(store: themeStore, tint: true)
+                            // Same tone as the tab bar: reads as chrome, not terminal space.
+                            TerminalBackdrop(store: themeStore, tint: true,
+                                             shade: themeStore.current.isLight ? 0.06 : 0.22)
                                 .allowsHitTesting(false)
                             // Status items beside the notch (folder, branch, clock…).
                             NotchBarView(
