@@ -47,6 +47,35 @@ final class GhosttyBackend: NSObject, TerminalBackend {
         retainedSelf?.release()
     }
 
+    // MARK: - Prompt theme environment
+
+    /// Runs `body` with the prompt-theme environment (see PromptThemeInstaller) attached to
+    /// `config`. The C strings live until `body` returns; ghostty copies them in surface_new.
+    private static func withPromptEnvironment(
+        shell: String,
+        config: inout ghostty_surface_config_s,
+        _ body: (inout ghostty_surface_config_s) -> Void
+    ) {
+        let env = PromptThemeInstaller.environment(shell: shell, theme: .current)
+        guard !env.isEmpty else { return body(&config) }
+        var vars = env.sorted { $0.key < $1.key }.map {
+            ghostty_env_var_s(key: strdup($0.key), value: strdup($0.value))
+        }
+        defer {
+            for v in vars {
+                free(UnsafeMutablePointer(mutating: v.key))
+                free(UnsafeMutablePointer(mutating: v.value))
+            }
+        }
+        vars.withUnsafeMutableBufferPointer { buffer in
+            config.env_vars = buffer.baseAddress
+            config.env_var_count = buffer.count
+            body(&config)
+            config.env_vars = nil
+            config.env_var_count = 0
+        }
+    }
+
     // MARK: - Split surface creation
 
     /// Create a new GhosttyBackend for a split pane, inheriting config from this surface.
@@ -71,14 +100,16 @@ final class GhosttyBackend: NSObject, TerminalBackend {
             ?? NSScreen.main?.backingScaleFactor ?? 2.0
         config.scale_factor = Double(scale)
 
-        // Restored splits start in their saved directory instead of the inherited one.
-        if let workingDirectory {
-            workingDirectory.withCString { ptr in
-                config.working_directory = ptr
+        Self.withPromptEnvironment(shell: TerminalInstance.configuredShell, config: &config) { config in
+            // Restored splits start in their saved directory instead of the inherited one.
+            if let workingDirectory {
+                workingDirectory.withCString { ptr in
+                    config.working_directory = ptr
+                    newBackend.surface = ghostty_surface_new(app, &config)
+                }
+            } else {
                 newBackend.surface = ghostty_surface_new(app, &config)
             }
-        } else {
-            newBackend.surface = ghostty_surface_new(app, &config)
         }
         guard newBackend.surface != nil else {
             os_log(.error, log: log, "Failed to create split surface")
@@ -138,16 +169,18 @@ final class GhosttyBackend: NSObject, TerminalBackend {
         let commandStr = executable
         let cwdStr = currentDirectory
 
-        commandStr.withCString { cmdPtr in
-            surfaceConfig.command = cmdPtr
+        Self.withPromptEnvironment(shell: executable, config: &surfaceConfig) { surfaceConfig in
+            commandStr.withCString { cmdPtr in
+                surfaceConfig.command = cmdPtr
 
-            if let cwd = cwdStr, !cwd.isEmpty {
-                cwd.withCString { cwdPtr in
-                    surfaceConfig.working_directory = cwdPtr
+                if let cwd = cwdStr, !cwd.isEmpty {
+                    cwd.withCString { cwdPtr in
+                        surfaceConfig.working_directory = cwdPtr
+                        self.surface = ghostty_surface_new(app, &surfaceConfig)
+                    }
+                } else {
                     self.surface = ghostty_surface_new(app, &surfaceConfig)
                 }
-            } else {
-                self.surface = ghostty_surface_new(app, &surfaceConfig)
             }
         }
 

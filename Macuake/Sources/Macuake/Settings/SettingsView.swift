@@ -19,6 +19,7 @@ struct SettingsView: View {
     @AppStorage(ActivityPolicy.notifyKey) private var notifyOnCommandFinish: Bool = true
     @AppStorage(ActivityPolicy.thresholdKey) private var notifyThreshold: Double = ActivityPolicy.defaultThreshold
     @AppStorage("shellPath") private var shellPath: String = ""
+    @AppStorage(PromptTheme.defaultsKey) private var promptTheme: String = PromptTheme.shell.rawValue
     @State private var customShellPath: String = ""
     @State private var isCustomShell: Bool = false
     @State private var shellTestResult: ShellTestResult?
@@ -340,6 +341,8 @@ struct SettingsView: View {
                 }
             }
 
+            promptPicker
+
             Text("Changes apply to new tabs only.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -350,6 +353,53 @@ struct SettingsView: View {
                 isCustomShell = true
                 customShellPath = current
             }
+        }
+    }
+
+    /// Prompt theme for zsh, with a sample rendered in the current color theme.
+    private var promptPicker: some View {
+        let selected = PromptTheme(rawValue: promptTheme) ?? .shell
+        let isZsh = (TerminalInstance.configuredShell as NSString).lastPathComponent == "zsh"
+        return VStack(alignment: .leading, spacing: 6) {
+            Picker("Prompt", selection: $promptTheme) {
+                ForEach(PromptTheme.allCases) { theme in
+                    Text(theme.name).tag(theme.rawValue)
+                        .disabled(!theme.isAvailable)
+                }
+            }
+            .pickerStyle(.menu)
+            .disabled(!isZsh)
+            .help("Prompt style for new zsh tabs. Your ~/.zshrc still loads first and is never modified.")
+
+            if !selected.preview.isEmpty, isZsh {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(Array(selected.preview.enumerated()), id: \.offset) { _, line in
+                        promptLine(line)
+                    }
+                }
+                .font(.system(size: 12, design: .monospaced))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(themeStore.current.backgroundColor,
+                            in: RoundedRectangle(cornerRadius: 6))
+            }
+
+            Text(isZsh ? selected.summary : "Prompt themes are available for zsh.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func promptLine(_ pieces: [PromptTheme.Piece]) -> some View {
+        let theme = themeStore.current
+        return HStack(spacing: 0) {
+            ForEach(Array(pieces.enumerated()), id: \.offset) { _, piece in
+                Text(piece.text)
+                    .foregroundStyle(piece.fg.map { theme.ansi($0) } ?? theme.foregroundColor)
+                    .background(piece.bg.map { theme.ansi($0) } ?? .clear)
+            }
+            Text("▏").foregroundStyle(theme.foregroundColor.opacity(0.8))
         }
     }
 

@@ -57,6 +57,12 @@ sin API por socket, sin paneles de vista previa y sin auto-actualizaciones (Spar
   saltar a la pestaña que falló, abrir Calendario, Monitor de Actividad o el panel de Ajustes del
   Sistema correspondiente…) y menú contextual. Se resaltan en rojo los valores críticos (batería baja,
   CPU o memoria altas, disco casi lleno). Sin notch, van a los extremos.
+- **Temas de prompt (zsh)** — en Ajustes → Shell → *Prompt*: *Minimal*, *Pure* (dos líneas),
+  *Lambda*, *Classic*, *Blocks* o *Starship* (si está instalado), con vista previa. Muestran la rama git
+  (`*` si hay cambios), la duración de los comandos lentos y un `❯` que se pone rojo cuando el último
+  comando falla. Usan la paleta ANSI, así que siguen el tema de colores activo. Tu `~/.zshrc` se carga
+  primero y nunca se modifica (macuake usa su propio `ZDOTDIR` solo durante el arranque). Con
+  *Shell default* queda tu prompt de siempre.
 - **Fijar (pin)** — evita que se oculte al perder el foco.
 
 ## Cambios respecto al original
@@ -72,12 +78,13 @@ Todo lo que esta versión añade o cambia frente a [menemy/macuake](https://gith
 | Animaciones | Siete estilos para mostrar/ocultar el panel: *Slide*, *Roll*, *Drop*, *Zoom*, *Fade*, *Curtain* y *None*. |
 | Barra de menús | El fondo del panel cubre la barra de menús en lugar de empezar bajo ella (desactivable). |
 | Barra de estado | Indicadores configurables a cada lado del notch (terminal, proyecto y sistema), con estado de git, clic, tooltip y menú contextual. |
+| Prompt | Seis temas de prompt para zsh que siguen la paleta del tema, sin tocar tus dotfiles. |
 | Efectos al escribir | Siete shaders del cursor: *Trail*, *Pulse*, *Sparks*, *Materialize*, *Explosion*, *Glitch* y *Fire*. |
 | Pestañas | Nombres automáticos (`carpeta` o `comando · carpeta`), puntos de actividad (éxito, error, campana) y notificaciones para comandos largos. |
 | Sesiones | Al reabrir se recuperan pestañas, nombres, divisiones y la carpeta de cada panel. |
 | Carpetas | Favoritas (☆ / `⌘⇧O`) e integración con Finder (`⌘⇧F` y Servicios → *New macuake Tab Here*). |
 | Tamaño | `⌘↩` ocupa toda la pantalla temporalmente y vuelve al tamaño normal. |
-| Correcciones | Doble aparición al pulsar el atajo muy rápido; suite de tests en verde (más de 740 tests). |
+| Correcciones | Doble aparición al pulsar el atajo muy rápido; suite de tests en verde (más de 770 tests). |
 
 ## Compilar y ejecutar
 
