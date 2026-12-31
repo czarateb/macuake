@@ -13,7 +13,7 @@ struct PromptThemeTests {
         try "export USER_ENV=1\n".write(to: home.appendingPathComponent(".zshenv"), atomically: true, encoding: .utf8)
         try "USER_RC=1\nPROMPT='old> '\n".write(to: home.appendingPathComponent(".zshrc"), atomically: true, encoding: .utf8)
         try "USER_LOGIN=1\n".write(to: home.appendingPathComponent(".zlogin"), atomically: true, encoding: .utf8)
-        let shim = try PromptThemeInstaller.install(at: base.appendingPathComponent("shim"))
+        let shim = try ZshIntegration.install(at: base.appendingPathComponent("shim"))
         return (home, shim)
     }
 
@@ -81,9 +81,9 @@ struct PromptThemeTests {
     @Test func environmentOnlyForZshWithATheme() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("prompt-env-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
-        #expect(PromptThemeInstaller.environment(shell: "/bin/zsh", theme: .shell, directory: dir).isEmpty)
-        #expect(PromptThemeInstaller.environment(shell: "/bin/bash", theme: .pure, directory: dir).isEmpty)
-        let env = PromptThemeInstaller.environment(shell: "/opt/homebrew/bin/zsh", theme: .pure,
+        #expect(ZshIntegration.environment(shell: "/bin/zsh", theme: .shell, autocomplete: false, directory: dir).isEmpty)
+        #expect(ZshIntegration.environment(shell: "/bin/bash", theme: .pure, autocomplete: true, directory: dir).isEmpty)
+        let env = ZshIntegration.environment(shell: "/opt/homebrew/bin/zsh", theme: .pure, autocomplete: false,
                                                    processEnvironment: ["ZDOTDIR": "/x/zsh"], directory: dir)
         #expect(env == ["ZDOTDIR": dir.path, "MACUAKE_PROMPT_THEME": "pure", "MACUAKE_USER_ZDOTDIR": "/x/zsh"])
         #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("themes/pure.zsh").path))

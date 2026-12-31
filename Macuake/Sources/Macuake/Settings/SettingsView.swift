@@ -20,6 +20,7 @@ struct SettingsView: View {
     @AppStorage(ActivityPolicy.thresholdKey) private var notifyThreshold: Double = ActivityPolicy.defaultThreshold
     @AppStorage("shellPath") private var shellPath: String = ""
     @AppStorage(PromptTheme.defaultsKey) private var promptTheme: String = PromptTheme.shell.rawValue
+    @AppStorage(ZshAutocomplete.defaultsKey) private var smartAutocomplete: Bool = true
     @State private var customShellPath: String = ""
     @State private var isCustomShell: Bool = false
     @State private var shellTestResult: ShellTestResult?
@@ -385,7 +386,16 @@ struct SettingsView: View {
                             in: RoundedRectangle(cornerRadius: 6))
             }
 
-            Text(isZsh ? selected.summary : "Prompt themes are available for zsh.")
+            Text(isZsh ? selected.summary : "Prompt themes and autocomplete are available for zsh.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            Toggle("Smart autocomplete", isOn: $smartAutocomplete)
+                .disabled(!isZsh)
+                .padding(.top, 4)
+                .help("Gray suggestions from your history, ranked by folder and by the command you ran before. "
+                      + "→ accepts, ⌥→ accepts a word. Also an arrow-key Tab menu and ↑/↓ prefix search.")
+            Text("→ accepts the gray suggestion, ⌥→ one word")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

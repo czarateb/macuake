@@ -63,6 +63,18 @@ sin API por socket, sin paneles de vista previa y sin auto-actualizaciones (Spar
   comando falla. Usan la paleta ANSI, así que siguen el tema de colores activo. Tu `~/.zshrc` se carga
   primero y nunca se modifica (macuake usa su propio `ZDOTDIR` solo durante el arranque). Con
   *Shell default* queda tu prompt de siempre.
+- **Autocompletado inteligente (zsh)** — activado por defecto, se desactiva en Ajustes → Shell:
+  - Sugerencia en gris mientras escribes, tomada de tu historial y ordenada por contexto: primero lo
+    que corriste *en esta carpeta después del mismo comando anterior*, luego en esta carpeta, luego
+    después del mismo comando, luego en cualquier sitio. Solo propone comandos que terminaron bien.
+    `→` o `End` la aceptan entera, `⌥→` palabra por palabra.
+  - Menú de `Tab` navegable con flechas, sin distinguir mayúsculas, con grupos y colores.
+  - `↑`/`↓` buscan en el historial lo que empieza como lo ya escrito.
+
+  El contexto se guarda en `~/Library/Application Support/Macuake/history/commands.tsv` (solo tu
+  usuario puede leerlo; se recorta a los últimos 5 000). No se guardan los comandos de varias líneas
+  ni los que empiezan con espacio. Si ya usas zsh-autosuggestions o tus propios estilos de
+  completado, se respetan los tuyos.
 - **Fijar (pin)** — evita que se oculte al perder el foco.
 
 ## Cambios respecto al original
@@ -79,6 +91,7 @@ Todo lo que esta versión añade o cambia frente a [menemy/macuake](https://gith
 | Barra de menús | El fondo del panel cubre la barra de menús en lugar de empezar bajo ella (desactivable). |
 | Barra de estado | Indicadores configurables a cada lado del notch (terminal, proyecto y sistema), con estado de git, clic, tooltip y menú contextual. |
 | Prompt | Seis temas de prompt para zsh que siguen la paleta del tema, sin tocar tus dotfiles. |
+| Autocompletado | Sugerencias en línea según carpeta y comando anterior, menú de `Tab` con flechas y búsqueda por prefijo con `↑`/`↓`. |
 | Efectos al escribir | Siete shaders del cursor: *Trail*, *Pulse*, *Sparks*, *Materialize*, *Explosion*, *Glitch* y *Fire*. |
 | Pestañas | Nombres automáticos (`carpeta` o `comando · carpeta`), puntos de actividad (éxito, error, campana) y notificaciones para comandos largos. |
 | Sesiones | Al reabrir se recuperan pestañas, nombres, divisiones y la carpeta de cada panel. |

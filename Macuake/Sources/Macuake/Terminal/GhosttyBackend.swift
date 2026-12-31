@@ -49,14 +49,15 @@ final class GhosttyBackend: NSObject, TerminalBackend {
 
     // MARK: - Prompt theme environment
 
-    /// Runs `body` with the prompt-theme environment (see PromptThemeInstaller) attached to
+    /// Runs `body` with the prompt-theme environment (see ZshIntegration) attached to
     /// `config`. The C strings live until `body` returns; ghostty copies them in surface_new.
     private static func withPromptEnvironment(
         shell: String,
         config: inout ghostty_surface_config_s,
         _ body: (inout ghostty_surface_config_s) -> Void
     ) {
-        let env = PromptThemeInstaller.environment(shell: shell, theme: .current)
+        let env = ZshIntegration.environment(
+            shell: shell, theme: .current, autocomplete: ZshAutocomplete.isEnabled)
         guard !env.isEmpty else { return body(&config) }
         var vars = env.sorted { $0.key < $1.key }.map {
             ghostty_env_var_s(key: strdup($0.key), value: strdup($0.value))
