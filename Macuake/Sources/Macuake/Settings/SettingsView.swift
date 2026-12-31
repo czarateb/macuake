@@ -490,11 +490,10 @@ struct NotchItemsMenu: View {
 
     var body: some View {
         Menu {
-            Section("Terminal") {
-                ForEach(NotchItem.allCases.filter { !$0.isSystem }) { toggle($0) }
-            }
-            Section("System") {
-                ForEach(NotchItem.allCases.filter(\.isSystem)) { toggle($0) }
+            ForEach(NotchItem.Category.allCases, id: \.self) { category in
+                Section(category.rawValue) {
+                    ForEach(NotchItem.allCases.filter { $0.category == category }) { toggle($0) }
+                }
             }
             Divider()
             Button("Reset to default") { set(side.defaultItems, for: side) }

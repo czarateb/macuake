@@ -15,9 +15,11 @@ struct CommandResult: Equatable {
 
 /// Something that can be shown in the menu bar strip, beside the notch.
 enum NotchItem: String, CaseIterable, Identifiable {
-    // Terminal
+    // Display order within a side follows this list.
     case folder
-    case gitBranch
+    case gitBranch          // raw value kept so saved layouts still load
+    case project
+    case kubernetes
     case command
     case lastResult
     case backgroundTabs
@@ -28,13 +30,23 @@ enum NotchItem: String, CaseIterable, Identifiable {
     case battery
     case cpu
     case memory
+    case network
+    case disk
+
+    enum Category: String, CaseIterable {
+        case terminal = "Terminal", project = "Project", system = "System"
+    }
 
     var id: String { rawValue }
 
     var name: String {
         switch self {
         case .folder: return "Current folder"
-        case .gitBranch: return "Git branch"
+        case .gitBranch: return "Git branch and status"
+        case .project: return "Project type"
+        case .kubernetes: return "Kubernetes context"
+        case .network: return "Network speed"
+        case .disk: return "Free disk space"
         case .command: return "Running command and time"
         case .lastResult: return "Last command result"
         case .backgroundTabs: return "Background tabs"
@@ -47,12 +59,15 @@ enum NotchItem: String, CaseIterable, Identifiable {
         }
     }
 
-    var isSystem: Bool {
+    var category: Category {
         switch self {
-        case .clock, .date, .battery, .cpu, .memory: return true
-        default: return false
+        case .folder, .command, .lastResult, .backgroundTabs, .tabPosition: return .terminal
+        case .gitBranch, .project, .kubernetes: return .project
+        case .clock, .date, .battery, .cpu, .memory, .network, .disk: return .system
         }
     }
+
+    var isSystem: Bool { category == .system }
 }
 
 /// Which items go on each side of the notch. Saved as comma-separated raw values.
@@ -64,13 +79,13 @@ enum NotchSide: String, CaseIterable {
     var defaultItems: [NotchItem] {
         switch self {
         case .left: return [.folder, .gitBranch, .command]
-        case .right: return [.backgroundTabs, .battery, .clock]
+        case .right: return [.backgroundTabs, .clock, .battery]
         }
     }
 
     /// Items in catalogue order (so the layout is stable whatever the click order).
     static func items(from raw: String?, side: NotchSide) -> [NotchItem] {
-        guard let raw else { return side.defaultItems }
+        guard let raw else { return NotchItem.allCases.filter(side.defaultItems.contains) }
         let picked = Set(raw.split(separator: ",").compactMap { NotchItem(rawValue: String($0)) })
         return NotchItem.allCases.filter(picked.contains)
     }
@@ -261,9 +276,16 @@ final class NotchBarModel: ObservableObject {
     @Published private(set) var cpu: Double?
     @Published private(set) var memory: Double?
     @Published private(set) var branch: String?
+    @Published private(set) var git: GitStatus?
+    @Published private(set) var project: ProjectInfo?
+    @Published private(set) var kubeContext: String?
+    @Published private(set) var network: (down: Double, up: Double)?
+    @Published private(set) var disk: Int64?
 
     private var timer: Timer?
     private var cpuSampler = CPUSampler()
+    private var networkSampler = NetworkSampler()
+    private var gitInFlight = false
     private var tick = 0
     private var needs: Set<NotchItem> = []
     private var directory = ""
@@ -285,6 +307,28 @@ final class NotchBarModel: ObservableObject {
         if changed && timer != nil { refresh(force: true) }
     }
 
+    /// Re-read git right away (e.g. after a command finished: commit, checkout…).
+    func refreshGit() {
+        guard timer != nil, needs.contains(.gitBranch) else { return }
+        fetchGitStatus()
+    }
+
+    private func fetchGitStatus() {
+        let dir = directory
+        guard !dir.isEmpty else { git = nil; branch = nil; return }
+        // Instant answer from .git/HEAD; full status arrives from git a moment later.
+        branch = gitBranch(forDirectory: dir)
+        guard branch != nil else { git = nil; return }
+        guard !gitInFlight else { return }
+        gitInFlight = true
+        Task { [weak self] in
+            let status = await GitRunner.status(in: notchPlainPath(dir))
+            guard let self else { return }
+            self.gitInFlight = false
+            if self.directory == dir { self.git = status }
+        }
+    }
+
     func stop() {
         timer?.invalidate()
         timer = nil
@@ -294,9 +338,13 @@ final class NotchBarModel: ObservableObject {
         tick += 1
         now = Date()
         // Slower readings every few seconds (or right away on a change).
-        if needs.contains(.gitBranch), force || tick % 3 == 0 {
-            branch = directory.isEmpty ? nil : gitBranch(forDirectory: directory)
+        if needs.contains(.gitBranch), force || tick % 4 == 0 { fetchGitStatus() }
+        if needs.contains(.project), force || tick % 10 == 0 {
+            project = ProjectInfo.detect(forDirectory: directory)
         }
+        if needs.contains(.kubernetes), force || tick % 10 == 0 { kubeContext = kubeCurrentContext() }
+        if needs.contains(.network) { network = networkSampler.sample() ?? network }
+        if needs.contains(.disk), force || tick % 30 == 0 { disk = diskAvailableBytes() }
         if needs.contains(.battery), force || tick % 15 == 0 { battery = BatteryInfo.read() }
         if needs.contains(.cpu), force || tick % 2 == 0 { cpu = cpuSampler.sample() ?? cpu }
         if needs.contains(.memory), force || tick % 5 == 0 { memory = memoryUsage() }
@@ -363,6 +411,7 @@ struct NotchBarView: View {
         .onChange(of: directory) { _, dir in model.update(items: needed, directory: dir) }
         .onChange(of: leftRaw) { _, _ in model.update(items: needed, directory: directory) }
         .onChange(of: rightRaw) { _, _ in model.update(items: needed, directory: directory) }
+        .onChange(of: activeTab?.lastResult) { _, _ in model.refreshGit() }
     }
 
     private var needed: Set<NotchItem> { Set(leftItems + rightItems) }
@@ -380,52 +429,185 @@ struct NotchBarView: View {
     @ViewBuilder
     private func chip(_ item: NotchItem) -> some View {
         let theme = themeStore.current
+        let plainDir = notchPlainPath(directory)
         switch item {
         case .folder:
             if let text = notchFolderLabel(directory) {
-                label(text, symbol: "folder")
+                NotchChip(help: "\(plainDir)\nClick to open in Finder", action: { NotchAction.reveal(plainDir) }) {
+                    label(text, symbol: "folder")
+                } menu: {
+                    Button("Open in Finder") { NotchAction.reveal(plainDir) }
+                    Button("Copy Path") { NotchAction.copy(plainDir) }
+                }
             }
         case .gitBranch:
-            if !directory.isEmpty, let branch = model.branch {
-                label(branch, symbol: "arrow.triangle.branch")
+            if !directory.isEmpty, let branch = model.git?.branch ?? model.branch {
+                gitChip(branch: branch, status: model.git, theme: theme, dir: plainDir)
+            }
+        case .project:
+            if let project = model.project {
+                NotchChip(help: "\(project.kind.name) project at \(project.root.path)\nClick to reveal \(project.marker.lastPathComponent)",
+                          action: { NotchAction.reveal(project.marker.path) }) {
+                    label(project.label, symbol: project.kind.symbol)
+                } menu: {
+                    Button("Reveal \(project.marker.lastPathComponent)") { NotchAction.reveal(project.marker.path) }
+                    Button("Copy Project Path") { NotchAction.copy(project.root.path) }
+                }
+            }
+        case .kubernetes:
+            if let context = model.kubeContext {
+                NotchChip(help: "Kubernetes context (~/.kube/config)\nClick to copy", action: { NotchAction.copy(context) }) {
+                    label(context, symbol: "steeringwheel")
+                } menu: {
+                    Button("Copy Context Name") { NotchAction.copy(context) }
+                }
             }
         case .command:
             if let tab = activeTab, isCommandTitle(tab.title) {
                 let elapsed = tab.commandStartedAt.map { notchDuration(model.now.timeIntervalSince($0)) }
-                label([String(tab.title.prefix(28)), elapsed].compactMap { $0 }.joined(separator: " · "),
-                      symbol: "play.fill", tint: theme.ansi(3))
+                let started = tab.commandStartedAt.map { "\nStarted at " + $0.formatted(date: .omitted, time: .standard) } ?? ""
+                NotchChip(help: "Running: \(tab.title)\(started)\nClick to copy the command",
+                          action: { NotchAction.copy(tab.title) }) {
+                    label([String(tab.title.prefix(28)), elapsed].compactMap { $0 }.joined(separator: " · "),
+                          symbol: "play.fill", tint: theme.ansi(3))
+                } menu: {
+                    Button("Copy Command") { NotchAction.copy(tab.title) }
+                }
             }
         case .lastResult:
             if let result = activeTab?.lastResult {
                 let code = result.succeeded ? "" : " \(result.exitCode ?? 1)"
-                label("\(code.isEmpty ? "" : "exit\(code) · ")\(notchDuration(result.duration))",
-                      symbol: result.succeeded ? "checkmark.circle.fill" : "xmark.octagon.fill",
-                      tint: result.succeeded ? theme.ansi(2) : theme.ansi(1))
+                let what = result.command.isEmpty ? "Last command" : "`\(result.command)`"
+                NotchChip(help: "\(what) \(result.succeeded ? "succeeded" : "failed with exit code\(code)") after \(notchDuration(result.duration))",
+                          action: { if !result.command.isEmpty { NotchAction.copy(result.command) } }) {
+                    label("\(code.isEmpty ? "" : "exit\(code) · ")\(notchDuration(result.duration))",
+                          symbol: result.succeeded ? "checkmark.circle.fill" : "xmark.octagon.fill",
+                          tint: result.succeeded ? theme.ansi(2) : theme.ansi(1))
+                } menu: {
+                    if !result.command.isEmpty { Button("Copy Command") { NotchAction.copy(result.command) } }
+                }
             }
         case .backgroundTabs:
             backgroundTabs(theme: theme)
         case .tabPosition:
             let terminals = tabManager.tabs.indices.filter { tabManager.tabs[$0].kind == .terminal }
             if let pos = terminals.firstIndex(of: tabManager.activeTabIndex), terminals.count > 1 {
-                label("\(pos + 1)/\(terminals.count)", symbol: "square.stack")
+                NotchChip(help: "Tab \(pos + 1) of \(terminals.count)\nClick for the next tab, right-click to pick one",
+                          action: { tabManager.selectTab(at: terminals[(pos + 1) % terminals.count]) }) {
+                    label("\(pos + 1)/\(terminals.count)", symbol: "square.stack")
+                } menu: {
+                    tabMenu(indices: terminals)
+                }
             }
         case .clock:
-            label(model.now.formatted(.dateTime.hour().minute()), symbol: "clock")
+            NotchChip(help: model.now.formatted(date: .complete, time: .standard) + "\nClick to open Calendar",
+                      action: { NotchAction.openApp("com.apple.iCal") }) {
+                label(model.now.formatted(.dateTime.hour().minute()), symbol: "clock")
+            } menu: {
+                Button("Open Calendar") { NotchAction.openApp("com.apple.iCal") }
+                Button("Open Clock") { NotchAction.openApp("com.apple.clock") }
+                Button("Copy Time") { NotchAction.copy(model.now.formatted(date: .omitted, time: .standard)) }
+            }
         case .date:
-            label(model.now.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)), symbol: "calendar")
+            NotchChip(help: model.now.formatted(date: .complete, time: .omitted) + "\nClick to open Calendar",
+                      action: { NotchAction.openApp("com.apple.iCal") }) {
+                label(model.now.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)), symbol: "calendar")
+            } menu: {
+                Button("Open Calendar") { NotchAction.openApp("com.apple.iCal") }
+                Button("Copy Date (ISO 8601)") { NotchAction.copy(model.now.formatted(.iso8601.year().month().day())) }
+            }
         case .battery:
             if let b = model.battery {
-                label("\(b.percent)%", symbol: b.symbol, tint: b.percent <= 15 && !b.onAC ? theme.ansi(1) : nil)
+                let state = b.charging ? "charging" : (b.onAC ? "on power adapter" : "on battery")
+                NotchChip(help: "Battery \(b.percent)%, \(state)\nClick for Battery settings",
+                          action: { NotchAction.openSettings("com.apple.Battery-Settings.extension") }) {
+                    label("\(b.percent)%", symbol: b.symbol, tint: b.percent <= 15 && !b.onAC ? theme.ansi(1) : nil)
+                } menu: {
+                    Button("Battery Settings…") { NotchAction.openSettings("com.apple.Battery-Settings.extension") }
+                }
             }
         case .cpu:
             if let cpu = model.cpu {
-                label("\(Int((cpu * 100).rounded()))%", symbol: "cpu")
+                let pct = Int((cpu * 100).rounded())
+                NotchChip(help: "CPU in use: \(pct)%\nClick to open Activity Monitor",
+                          action: { NotchAction.openApp("com.apple.ActivityMonitor") }) {
+                    label("\(pct)%", symbol: "cpu", tint: pct >= 85 ? theme.ansi(1) : nil)
+                } menu: {
+                    Button("Open Activity Monitor") { NotchAction.openApp("com.apple.ActivityMonitor") }
+                }
             }
         case .memory:
             if let mem = model.memory {
-                label("\(Int((mem * 100).rounded()))%", symbol: "memorychip")
+                let pct = Int((mem * 100).rounded())
+                let total = ByteCountFormatter.string(fromByteCount: Int64(ProcessInfo.processInfo.physicalMemory), countStyle: .memory)
+                NotchChip(help: "Memory in use: \(pct)% of \(total)\nClick to open Activity Monitor",
+                          action: { NotchAction.openApp("com.apple.ActivityMonitor") }) {
+                    label("\(pct)%", symbol: "memorychip", tint: pct >= 90 ? theme.ansi(1) : nil)
+                } menu: {
+                    Button("Open Activity Monitor") { NotchAction.openApp("com.apple.ActivityMonitor") }
+                }
+            }
+        case .network:
+            if let net = model.network {
+                NotchChip(help: "Download \(notchRate(net.down)), upload \(notchRate(net.up))\nClick for Network settings",
+                          action: { NotchAction.openSettings("com.apple.Network-Settings.extension") }) {
+                    label("↓\(notchRate(net.down)) ↑\(notchRate(net.up))", symbol: "network")
+                } menu: {
+                    Button("Network Settings…") { NotchAction.openSettings("com.apple.Network-Settings.extension") }
+                    Button("Open Activity Monitor") { NotchAction.openApp("com.apple.ActivityMonitor") }
+                }
+            }
+        case .disk:
+            if let free = model.disk {
+                let text = ByteCountFormatter.string(fromByteCount: free, countStyle: .file)
+                NotchChip(help: "\(text) available on the startup disk\nClick for Storage settings",
+                          action: { NotchAction.openSettings("com.apple.settings.Storage") }) {
+                    label(text, symbol: "internaldrive", tint: free < 10_000_000_000 ? theme.ansi(1) : nil)
+                } menu: {
+                    Button("Storage Settings…") { NotchAction.openSettings("com.apple.settings.Storage") }
+                }
             }
         }
+    }
+
+    /// Branch with ahead/behind and working tree counts, starship-style:
+    /// "main ⇡1 ⇣2 +3 ~2 ?1 !1".
+    private func gitChip(branch: String, status: GitStatus?, theme: ThemePreset, dir: String) -> some View {
+        var details: [String] = []
+        if let s = status {
+            if s.ahead > 0 { details.append("\(s.ahead) ahead") }
+            if s.behind > 0 { details.append("\(s.behind) behind") }
+            if s.staged > 0 { details.append("\(s.staged) staged") }
+            if s.modified > 0 { details.append("\(s.modified) modified") }
+            if s.untracked > 0 { details.append("\(s.untracked) untracked") }
+            if s.conflicts > 0 { details.append("\(s.conflicts) conflicts") }
+            if details.isEmpty { details.append("clean") }
+        }
+        let web = gitOriginURL(forDirectory: dir).flatMap(gitRemoteWebURL)
+        let help = ([branch] + details).joined(separator: " · ") + "\nClick to copy the branch name"
+        return NotchChip(help: help, action: { NotchAction.copy(branch) }) {
+            HStack(spacing: 5) {
+                label(branch, symbol: "arrow.triangle.branch")
+                if let s = status {
+                    if s.ahead > 0 { mark("⇡\(s.ahead)", theme.accentColor) }
+                    if s.behind > 0 { mark("⇣\(s.behind)", theme.accentColor) }
+                    if s.conflicts > 0 { mark("!\(s.conflicts)", theme.ansi(1)) }
+                    if s.staged > 0 { mark("+\(s.staged)", theme.ansi(2)) }
+                    if s.modified > 0 { mark("~\(s.modified)", theme.ansi(3)) }
+                    if s.untracked > 0 { mark("?\(s.untracked)", theme.foregroundColor.opacity(0.55)) }
+                }
+            }
+        } menu: {
+            Button("Copy Branch Name") { NotchAction.copy(branch) }
+            if let web {
+                Button("Open Repository on the Web") { NotchAction.open(web) }
+            }
+            Button("Reveal in Finder") { NotchAction.reveal(dir) }
+        }
+    }
+
+    private func mark(_ text: String, _ color: Color) -> some View {
+        Text(text).foregroundStyle(color)
     }
 
     private func label(_ text: String, symbol: String?, tint: Color? = nil) -> some View {
@@ -436,18 +618,42 @@ struct NotchBarView: View {
             Text(text)
         }
         .foregroundStyle(tint ?? themeStore.current.foregroundColor.opacity(0.78))
-        .allowsHitTesting(false)
+    }
+
+    @ViewBuilder
+    private func tabMenu(indices: [Int]) -> some View {
+        ForEach(indices, id: \.self) { i in
+            let tab = tabManager.tabs[i]
+            Button {
+                tabManager.selectTab(at: i)
+            } label: {
+                Label(tab.tabBarTitle, systemImage: statusSymbol(for: tab))
+            }
+        }
+    }
+
+    private func statusSymbol(for tab: Tab) -> String {
+        switch tab.activity {
+        case .failed: return "xmark.octagon.fill"
+        case .attention: return "bell.fill"
+        case .succeeded: return "checkmark.circle.fill"
+        case nil: return isCommandTitle(tab.title) ? "circle.dotted" : "terminal"
+        }
     }
 
     @ViewBuilder
     private func backgroundTabs(theme: ThemePreset) -> some View {
         let summary = BackgroundTabsSummary(tabs: tabManager.tabs, activeIndex: tabManager.activeTabIndex)
         if !summary.isEmpty {
-            Button {
-                if let i = BackgroundTabsSummary.target(in: tabManager.tabs, activeIndex: tabManager.activeTabIndex) {
-                    tabManager.selectTab(at: i)
-                }
-            } label: {
+            let others = tabManager.tabs.indices.filter {
+                $0 != tabManager.activeTabIndex && tabManager.tabs[$0].kind == .terminal
+            }
+            NotchChip(help: "Other tabs: \(summary.running) running, \(summary.failed) failed, \(summary.attention) need attention, \(summary.succeeded) finished\nClick to open the most important one, right-click to pick",
+                      action: {
+                          if let i = BackgroundTabsSummary.target(in: tabManager.tabs, activeIndex: tabManager.activeTabIndex) {
+                              tabManager.selectTab(at: i)
+                          }
+                      }) {
                 HStack(spacing: 8) {
                     Image(systemName: "rectangle.stack").imageScale(.small)
                     if summary.running > 0 { count(summary.running, "circle.dotted", theme.accentColor) }
@@ -455,9 +661,9 @@ struct NotchBarView: View {
                     if summary.attention > 0 { count(summary.attention, "bell.fill", theme.ansi(3)) }
                     if summary.succeeded > 0 { count(summary.succeeded, "checkmark.circle.fill", theme.ansi(2)) }
                 }
+            } menu: {
+                tabMenu(indices: others)
             }
-            .buttonStyle(.plain)
-            .help("Other tabs: running, failed, need attention, finished. Click to open the most important one.")
         }
     }
 
@@ -467,5 +673,31 @@ struct NotchBarView: View {
             Text("\(n)")
         }
         .foregroundStyle(color)
+    }
+}
+
+/// A clickable status item: hover highlight, tooltip, click action and context menu.
+struct NotchChip<Content: View, MenuContent: View>: View {
+    let help: String
+    let action: () -> Void
+    @ViewBuilder let content: () -> Content
+    @ViewBuilder let menu: () -> MenuContent
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            content()
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill(Color.primary.opacity(hovering ? 0.12 : 0))
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(help)
+        .contextMenu { menu() }
     }
 }

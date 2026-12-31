@@ -9,7 +9,7 @@ struct NotchBarTests {
 
     @Test func defaultsWhenNothingSaved() {
         #expect(NotchSide.items(from: nil, side: .left) == [.folder, .gitBranch, .command])
-        #expect(NotchSide.items(from: nil, side: .right) == [.backgroundTabs, .battery, .clock])
+        #expect(NotchSide.items(from: nil, side: .right) == [.backgroundTabs, .clock, .battery])
     }
 
     @Test func savedItemsKeepCatalogueOrderAndSkipUnknown() {
@@ -118,5 +118,122 @@ struct NotchBarTests {
         usleep(50_000)
         if let cpu = sampler.sample() { #expect(cpu >= 0 && cpu <= 1) }
         if let battery = BatteryInfo.read() { #expect((0...100).contains(battery.percent)) }
+    }
+}
+
+@MainActor
+struct NotchBarSourcesTests {
+
+    @Test func parsesPorcelainV2() {
+        let out = """
+        # branch.oid 1ab2005f00dcafe
+        # branch.head main
+        # branch.upstream origin/main
+        # branch.ab +2 -1
+        1 M. N... 100644 100644 100644 aaa bbb Sources/A.swift
+        1 .M N... 100644 100644 100644 aaa bbb Sources/B.swift
+        1 MM N... 100644 100644 100644 aaa bbb Sources/C.swift
+        2 R. N... 100644 100644 100644 aaa bbb R100 New.swift\tOld.swift
+        u UU N... 100644 100644 100644 100644 aaa bbb ccc Conflict.swift
+        ? notes.txt
+        ? tmp/
+        """
+        let s = GitStatus.parse(out)
+        #expect(s == GitStatus(branch: "main", ahead: 2, behind: 1, staged: 3, modified: 2, untracked: 2, conflicts: 1))
+        #expect(s?.isClean == false)
+    }
+
+    @Test func detachedAndCleanAndNotARepo() {
+        let detached = GitStatus.parse("# branch.oid 1ab2005f00dcafe\n# branch.head (detached)\n")
+        #expect(detached?.branch == "1ab2005")
+        #expect(detached?.isClean == true)
+        #expect(GitStatus.parse("") == nil)
+    }
+
+    @Test func remoteWebURLs() {
+        #expect(gitRemoteWebURL("git@github.com:me/app.git")?.absoluteString == "https://github.com/me/app")
+        #expect(gitRemoteWebURL("https://gitlab.com/team/app.git")?.absoluteString == "https://gitlab.com/team/app")
+        #expect(gitRemoteWebURL("ssh://git@example.com/repo.git")?.absoluteString == "https://example.com/repo")
+        #expect(gitRemoteWebURL("/local/path/repo") == nil)
+    }
+
+    @Test func originURLFromConfig() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("notch-origin-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: root) }
+        try fm.createDirectory(at: root.appendingPathComponent(".git"), withIntermediateDirectories: true)
+        try fm.createDirectory(at: root.appendingPathComponent("src"), withIntermediateDirectories: true)
+        try """
+        [core]
+        \trepositoryformatversion = 0
+        [remote "upstream"]
+        \turl = git@github.com:other/app.git
+        [remote "origin"]
+        \turl = git@github.com:me/app.git
+        """.write(to: root.appendingPathComponent(".git/config"), atomically: true, encoding: .utf8)
+        #expect(gitOriginURL(forDirectory: root.appendingPathComponent("src").path) == "git@github.com:me/app.git")
+    }
+
+    @Test func detectsProjects() throws {
+        let fm = FileManager.default
+        let base = fm.temporaryDirectory.appendingPathComponent("notch-proj-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: base) }
+        let web = base.appendingPathComponent("web"), src = web.appendingPathComponent("src")
+        try fm.createDirectory(at: src, withIntermediateDirectories: true)
+        try #"{"name": "web", "version": "2.4.0"}"#.write(to: web.appendingPathComponent("package.json"), atomically: true, encoding: .utf8)
+        let node = ProjectInfo.detect(forDirectory: src.path, home: "/nonexistent")
+        #expect(node?.kind == .node)
+        #expect(node?.label == "Node · web@2.4.0")
+
+        let crate = base.appendingPathComponent("crate")
+        try fm.createDirectory(at: crate, withIntermediateDirectories: true)
+        try "[package]\nname = \"tool\"\nversion = \"0.3.1\"\n".write(to: crate.appendingPathComponent("Cargo.toml"), atomically: true, encoding: .utf8)
+        #expect(ProjectInfo.detect(forDirectory: crate.path, home: "/nonexistent")?.label == "Rust · tool@0.3.1")
+
+        let app = base.appendingPathComponent("app")
+        try fm.createDirectory(at: app.appendingPathComponent("App.xcodeproj"), withIntermediateDirectories: true)
+        #expect(ProjectInfo.detect(forDirectory: app.path, home: "/nonexistent")?.kind == .xcode)
+
+        // Stops at the home folder.
+        #expect(ProjectInfo.detect(forDirectory: base.path, home: base.path) == nil)
+    }
+
+    @Test func kubeContext() {
+        let config = """
+        apiVersion: v1
+        clusters: []
+        current-context: "prod-eu"
+        kind: Config
+        """
+        #expect(kubeCurrentContext(fromConfig: config) == "prod-eu")
+        #expect(kubeCurrentContext(fromConfig: "current-context:\n") == nil)
+        #expect(kubeCurrentContext(fromConfig: "kind: Config") == nil)
+    }
+
+    @Test func rates() {
+        #expect(notchRate(0) == "0 B/s")
+        #expect(notchRate(980) == "980 B/s")
+        #expect(notchRate(1_250) == "1.2 KB/s")
+        #expect(notchRate(345_000) == "345 KB/s")
+        #expect(notchRate(12_300_000) == "12.3 MB/s")
+    }
+
+    @Test func networkAndDiskReadings() {
+        var sampler = NetworkSampler()
+        let t0 = Date()
+        #expect(sampler.sample(now: t0) == nil)          // first sample: no baseline
+        if let rate = sampler.sample(now: t0.addingTimeInterval(1)) {
+            #expect(rate.down >= 0 && rate.up >= 0)
+        }
+        if let free = diskAvailableBytes() { #expect(free > 0) }
+    }
+
+    @Test func gitRunnerReadsThisRepository() async {
+        // Only when a git that won't prompt for the Command Line Tools exists.
+        guard GitRunner.executable != nil else { return }
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
+        let status = await GitRunner.status(in: repo)
+        #expect(status != nil)
+        #expect(status?.branch.isEmpty == false)
     }
 }
