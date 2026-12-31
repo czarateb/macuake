@@ -439,15 +439,15 @@ final class WindowController: ObservableObject {
         scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
             guard let self, self.panel.isKeyWindow, self.state == .visible else { return event }
 
-            // Only handle scroll when mouse is in the tab bar area (bottom 36pt of the terminal)
+            // Only handle scroll when mouse is in the tab bar area (bottom of the terminal)
             let mouse = NSEvent.mouseLocation
             let screen = self.resolvedScreen
-            let menuBarHeight = max(screen.frame.maxY - screen.visibleFrame.maxY, screen.safeAreaInsets.top)
+            let menuBarHeight = self.menuBarHeight
             let termWidth = self.terminalSize.width
             let termX = screen.frame.midX - termWidth / 2
             let terminalTop = screen.frame.maxY - menuBarHeight
             let tabBarBottom = terminalTop - self.terminalSize.height
-            let tabBarTop = tabBarBottom + 36
+            let tabBarTop = tabBarBottom + self.tabBarHeight
 
             let inTabBar = mouse.y >= tabBarBottom && mouse.y <= tabBarTop
                     && mouse.x >= termX && mouse.x <= termX + termWidth
@@ -649,6 +649,24 @@ final class WindowController: ObservableObject {
     func setDisplayID(_ id: Int) {
         displayID = id
         savedDisplayID = id
+    }
+
+    /// Height of the macOS menu bar (or notch safe area) on the target screen; 0 when hidden.
+    var menuBarHeight: CGFloat {
+        let screen = resolvedScreen
+        return max(screen.frame.maxY - screen.visibleFrame.maxY, screen.safeAreaInsets.top)
+    }
+
+    static let defaultTabBarHeight: CGFloat = 36
+
+    /// Bottom tab bar height. Matches the menu-bar strip when the terminal covers the menu bar,
+    /// so both bars read as the same chrome; falls back to 36 pt without a visible menu bar.
+    var tabBarHeight: CGFloat {
+        Self.tabBarHeight(coversMenuBar: coversMenuBar, menuBarHeight: menuBarHeight)
+    }
+
+    nonisolated static func tabBarHeight(coversMenuBar: Bool, menuBarHeight: CGFloat) -> CGFloat {
+        coversMenuBar ? max(defaultTabBarHeight, menuBarHeight) : defaultTabBarHeight
     }
 
     var resolvedScreen: NSScreen {

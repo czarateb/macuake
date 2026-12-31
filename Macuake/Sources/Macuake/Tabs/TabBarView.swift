@@ -141,7 +141,7 @@ struct TabBarView: View {
             // Clear of the rounded bottom-right corner and its resize handle
             .padding(.trailing, 16)
         }
-        .frame(height: 36)
+        .frame(height: windowController.tabBarHeight)
         .background(
             TerminalBackdrop(store: themeStore, tint: true,
                              shade: themeStore.current.isLight ? 0.06 : 0.22)

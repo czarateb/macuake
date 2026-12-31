@@ -30,11 +30,7 @@ struct PanelContentView: View {
     }
 
     private var menuBarHeight: CGFloat {
-        let screen = windowController.resolvedScreen
-        let fromFrame = screen.frame.maxY - screen.visibleFrame.maxY
-        // safeAreaInsets.top gives the menu bar / safe area height
-        let safeTop = screen.safeAreaInsets.top
-        return max(fromFrame, safeTop)
+        windowController.menuBarHeight
     }
 
     // MARK: - Terminal content (always full size)

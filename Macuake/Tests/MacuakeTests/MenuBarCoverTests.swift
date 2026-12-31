@@ -40,4 +40,14 @@ struct MenuBarCoverTests {
             #expect(wc.panel.level.rawValue > Int(CGWindowLevelForKey(.statusWindow)))
         }
     }
+
+    @Test func tabBarMatchesMenuBarStrip() {
+        // Covering the menu bar: same height as the strip on top.
+        #expect(WindowController.tabBarHeight(coversMenuBar: true, menuBarHeight: 46) == 46)
+        // No visible menu bar (external display, auto-hide) or a shorter one: default height.
+        #expect(WindowController.tabBarHeight(coversMenuBar: true, menuBarHeight: 0) == 36)
+        #expect(WindowController.tabBarHeight(coversMenuBar: true, menuBarHeight: 24) == 36)
+        // Not covering: the strip is empty, keep the default.
+        #expect(WindowController.tabBarHeight(coversMenuBar: false, menuBarHeight: 46) == 36)
+    }
 }
